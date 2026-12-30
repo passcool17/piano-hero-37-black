@@ -21,7 +21,11 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 - Includes all Piano Hero 37 songs (including Carol of the Bells and The Lord of the Rings — The Shire in 3 levels), 3-2-1-Go countdown, scoring, 432 Hz tuning, crisp falling-note letters, and PWA manifest (`Piano Hero 37 Black`, scope `/piano-hero-37-black/`).
 - Pooled/capped additive particle sprites (max 320), auto-lightening on slow frames, and strict `prefers-reduced-motion` (0 particles/trails).
 
+- #50 Eternia (piano solo), `eternia-piano-solo`: intermediate, 21 bars from page 1, 104 BPM (sheet 130). Existing Eternia #1 unchanged.
+
 ## Resources & Licences
+
+- Eternia (piano solo): Masters of the Universe (2026), music by Daniel Pemberton, piano solo arrangement by rmxmusicprojects (PDF supplied by Pascal). Copyrighted music; simplified for this personal game.
 
 - Base engine & UI: React 19, PixiJS 8, Tone.js, smplr, AlphaTab, Vite 8, `vite-plugin-pwa` (MIT / respective OSS licences; forked from `gigliof/bach-to-basics`, MIT).
 - Built-in songs: public-domain / traditional arrangements and personal simplified arrangements (e.g. Howard Shore — The Shire, personal non-commercial arrangement).
