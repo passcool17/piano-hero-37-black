@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/piano-hero-37-black/sw.js', { scope: '/piano-hero-37-black/' })})}
