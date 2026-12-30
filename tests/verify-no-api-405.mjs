@@ -1,5 +1,5 @@
 // APD-24: no request to a server write endpoint (/api) on the static GitHub Pages build.
-// Goes through every import / export / fingering entry point at phone size 412x915,
+// Goes through every import / export / fingering entry point at 1340x800 and 1366x768.
 // fresh profile, service workers allowed and blocked.
 // Usage: node tests/verify-no-api-405.mjs <baseUrl> [--shots DIR]
 import { chromium } from "/workspace/stage-live/node_modules/playwright-core/index.mjs";
@@ -33,7 +33,9 @@ const files = {
 
 async function run(swMode) {
   const tag = "sw-" + swMode;
-  const ctx = await browser.newContext({ viewport: portrait ? { width: 412, height: 915 } : { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, serviceWorkers: swMode, acceptDownloads: true });
+  const viewport = portrait ? { width: 412, height: 915 } : swMode === "block" && !args.includes("--size=1340x800") ? { width: 1366, height: 768 } : { width: 1340, height: 800 };
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: portrait ? 2.625 : 1, isMobile: portrait, hasTouch: portrait || viewport.width === 1340, serviceWorkers: swMode, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem("ph37b-pss-recommend", "0"));
   const page = await ctx.newPage();
   const origin = new URL(base).origin;
   const bad = [];
@@ -51,13 +53,39 @@ async function run(swMode) {
 
   const toast = async () => (await page.locator('[role=alert]').allTextContents()).join(" | ").replace(/\s+/g, " ").slice(0, 200);
   const dismiss = async () => { const b = page.locator('[aria-label="Dismiss error"]'); if (await b.count()) await b.first().click().catch(() => {}); };
+  // Every launch opens the song picker; close it to reach the normal play view.
+  const closeStartPicker = async () => {
+    const close = page.locator('[data-testid="start-song-picker-close"]');
+    await close.waitFor({ state: "attached", timeout: 20000 });
+    if (portrait) await close.evaluate((el) => el.click());
+    else await close.click({ timeout: 20000 });
+    await close.waitFor({ state: "detached", timeout: 20000 });
+  };
   const home = async () => {
     await page.goto(base + (base.includes("?") ? "&" : "?") + "lang=fr", { waitUntil: "load" });
-    await page.waitForTimeout(2500);
+    await closeStartPicker();
+    await page.waitForTimeout(1000);
   };
   const importFromHome = async (f) => {
     await home();
-    await page.locator('input[type=file]').first().setInputFiles(f);
+    const input = page.locator('input[type=file]:not([accept=".json,application/json"])').first();
+    // A reloaded page restores the previous song; importing another file then
+    // requires Advanced controls.
+    if (!(await input.count())) {
+      const closePicker = page.locator('[data-testid="start-song-picker-close"]');
+      await page.locator('[data-testid=hero-hud], input[type=file]:not([accept=".json,application/json"])').first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+      if (await closePicker.count()) await closePicker.evaluate((el) => el.click());
+    }
+    if (!(await input.count())) {
+      await page.locator('[aria-label="Open settings"], [aria-label="Ouvrir les réglages"]').first().evaluate((el) => el.click());
+      const advanced = page.locator('button[aria-label="Advanced controls"], button[aria-label="Fonctions avancées"]').first();
+      await advanced.waitFor({ state: "attached", timeout: 10000 });
+      await advanced.evaluate((el) => el.click());
+      await page.waitForTimeout(300);
+      await page.locator('[aria-label="Close settings"], [aria-label="Fermer les réglages"]').first().evaluate((el) => el.click());
+      await input.waitFor({ state: "attached", timeout: 10000 });
+    }
+    await input.setInputFiles(f);
     await page.waitForTimeout(1500);
   };
   const step = async (name, fn) => {
@@ -89,7 +117,7 @@ async function run(swMode) {
   await step("import PNG (photo of sheet)", async () => {
     await importFromHome(files.png);
     // crop dialog: confirm with its main button if shown
-    const dlg = page.locator('[role=dialog]');
+    const dlg = page.locator('[data-testid=scan-crop]');
     if (await dlg.count()) {
       const btns = await dlg.locator("button").allTextContents();
       const ok = dlg.getByRole("button", { name: /Read|Lire|Use|Utiliser|OK|Continue|Continuer/ }).first();

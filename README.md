@@ -75,10 +75,15 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
-Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 49 songs.
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 50 songs.
 
 ## Song picker at launch
 
 Every launch (first visit, reload, installed PWA) opens the **Songs** (**Chansons**) window. Choose a song to open it, or close the window to go to the normal play view. MIDI auto-select keeps running in the background.
 
 Check: `node tests/verify-start-song-picker.mjs <url> [--shots DIR]`
+
+## Sheet music credits
+
+The sheet shows the composer and, when the MusicXML names one, the arranger as "Arrangement : …" in French or "Arrangement: …" in English. Eternia (piano solo): Daniel Pemberton, arrangement by rmxmusicprojects.
+Check: node tests/verify-sheet-credits.mjs <url> [--shots DIR] (1340x800 French, 1366x768 English). The no-API test closes the launch song picker before importing files.

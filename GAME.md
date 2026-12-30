@@ -75,3 +75,7 @@ QA follow-ups: duplicate Open Graph tags removed; portrait settings gear kept in
 ## Song picker at launch
 
 Every launch opens the Songs window (start song picker). Closing it returns to the play view. Check: `tests/verify-start-song-picker.mjs`.
+
+## Sheet credits and sharing (2026-12-30)
+
+Sheet music names the composer and labels the arranger in French or English. Share descriptions give the current number of built-in songs (frontend/src/**tests**/ShareDescription.test.ts). Target screens: desktop and 11-inch tablet in landscape, tested at 1340x800 and 1366x768.
