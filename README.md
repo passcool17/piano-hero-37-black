@@ -70,8 +70,15 @@ Builds made with `PAGES_BASE` set (the GitHub Pages builds) define `VITE_STATIC_
 - Error messages no longer start with "Error:".
 
 Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, service workers allowed and blocked, `--portrait` for the PDF/photo path at 412x915). It fails on any non-GET request to the site, any 4xx/5xx response, a raw "Error:"/405 toast, or a console error.
+
 ## Storage
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
 Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 49 songs.
+
+## Song picker at launch
+
+Every launch (first visit, reload, installed PWA) opens the **Songs** (**Chansons**) window. Choose a song to open it, or close the window to go to the normal play view. MIDI auto-select keeps running in the background.
+
+Check: `node tests/verify-start-song-picker.mjs <url> [--shots DIR]`

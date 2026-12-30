@@ -71,3 +71,7 @@ Particle cap for lingering effects is 120, scaled down when frames are slow.
 The PSS-A50 output match accepts the keyboard name “Digital Keyboard” (input often “Digital Keyboard MIDI 1”), not only “PSS-A50”. The long Program Change note is behind **Détails**.
 
 QA follow-ups: duplicate Open Graph tags removed; portrait settings gear kept inside 412 px; storage namespace separated from the original game.
+
+## Song picker at launch
+
+Every launch opens the Songs window (start song picker). Closing it returns to the play view. Check: `tests/verify-start-song-picker.mjs`.
