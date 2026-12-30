@@ -7,7 +7,7 @@ import { renderOnDemand } from "../../utils/renderOnDemand";
 import { textColorOn } from "../../utils/sheetNoteLabels";
 import type { FingerCue } from "../../utils/fingerCues";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
-import { keySticker, stickerOutline } from "../../utils/keyStickers";
+import { keySticker, STICKER_OUTLINE, STICKER_OUTLINE_WIDTH } from "../../utils/keyStickers";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -457,11 +457,11 @@ export class PianoKeyboard {
       st.text.text = info.label;
       st.text.style.fontSize = font;
       st.text.style.fill = hexToNum(info.textColor);
-      // Thin dark outline of the same hue on white-key letters (low-contrast A, F, E, B)
+      // Thin dark outline keeps the original vivid letters legible on grey tiles.
       st.text.style.stroke = white
         ? {
-            color: hexToNum(stickerOutline(info.textColor)),
-            width: Math.max(1, font * 0.07),
+            color: hexToNum(STICKER_OUTLINE),
+            width: STICKER_OUTLINE_WIDTH,
             join: "round",
           }
         : { color: 0x1c1c1c, width: 0 };
@@ -519,6 +519,10 @@ export class PianoKeyboard {
           color: info.color,
           textColor: info.textColor,
           background: info.background,
+          outlineColor: PIXI.Color.shared
+            .setValue((st.text.style.stroke as PIXI.StrokeStyle).color ?? 0)
+            .toHex(),
+          outlineWidth: (st.text.style.stroke as PIXI.StrokeStyle).width ?? 0,
           fontPx: Math.round(st.fontPx * 10) / 10,
           pressed: !!(state && (state.playbackActive || state.inputActive)),
           pressY,

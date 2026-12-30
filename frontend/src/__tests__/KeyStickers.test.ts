@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { darkenLetter, keySticker, STICKER_COLORS, STICKER_TILE_BG } from "../utils/keyStickers";
+import { keySticker, STICKER_COLORS, STICKER_TILE_BG } from "../utils/keyStickers";
 
 const LETTER: Record<number, string> = { 0: "C", 2: "D", 4: "E", 5: "F", 7: "G", 9: "A", 11: "B" };
 const SHARP: Record<number, string> = { 1: "C#", 3: "D#", 6: "F#", 8: "G#", 10: "A#" };
@@ -12,7 +12,7 @@ describe("key stickers", () => {
       if (pc in LETTER) {
         expect(s.label).toBe(LETTER[pc]);
         expect(s.color).toBe(STICKER_COLORS[LETTER[pc]]);
-        expect(s.textColor).toBe(darkenLetter(STICKER_COLORS[LETTER[pc]]));
+        expect(s.textColor).toBe(STICKER_COLORS[LETTER[pc]]);
         expect(s.background).toBe(STICKER_TILE_BG);
       } else {
         expect(s.label).toBe(SHARP[pc]);

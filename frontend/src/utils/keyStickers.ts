@@ -36,20 +36,9 @@ const WHITE_LETTER: Record<number, string> = {
 };
 const BLACK_SHARP: Record<number, string> = { 1: "C#", 3: "D#", 6: "F#", 8: "G#", 10: "A#" };
 
-/**
- * Thin outline around a white-key letter: a darker shade of the same hue
- * (colour x 0.38), so the sampled colours stay exact but A, F, E and B read
- * clearly on the white sticker.
- */
-export function stickerOutline(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
-    Math.round(c * 0.38)
-      .toString(16)
-      .padStart(2, "0")
-  );
-  return "#" + ch.join("");
-}
+/** Uniform dark outline around the original vivid letters on grey tiles. */
+export const STICKER_OUTLINE = "#000000";
+export const STICKER_OUTLINE_WIDTH = 2;
 
 export interface KeySticker {
   /** Big letter shown: "C".."B" on white keys, "C#".."A#" on black keys */
@@ -70,31 +59,6 @@ export function keySticker(midi: number): KeySticker {
   const letter = label[0];
   const color = STICKER_COLORS[letter];
   return white
-    ? { label, white, color, textColor: darkenLetter(color), background: STICKER_TILE_BG }
+    ? { label, white, color, textColor: color, background: STICKER_TILE_BG }
     : { label, white, color, textColor: "#ffffff", background: "#1c1c1c" };
-}
-
-/**
- * Darken a letter colour, keeping its hue, until it contrasts with the grey tile.
- * Lightening cannot reach 4.5:1 here: even white is only about 3.5:1 on #808b98.
- */
-const LETTER_DARKEN: Record<string, number> = {
-  "#d30815": 0.37,
-  "#8e5393": 0.34,
-  "#df8216": 0.23,
-  "#17ed1b": 0.17,
-  "#0503de": 0.59,
-  "#18f3f0": 0.16,
-  "#099545": 0.28,
-};
-
-export function darkenLetter(hex: string): string {
-  const factor = LETTER_DARKEN[hex.toLowerCase()] ?? 0.3;
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
-    Math.round(c * factor)
-      .toString(16)
-      .padStart(2, "0")
-  );
-  return "#" + ch.join("");
 }

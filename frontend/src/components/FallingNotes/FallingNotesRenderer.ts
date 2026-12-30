@@ -558,7 +558,7 @@ interface Particle {
 
 /** Soft radial glow sprite texture, drawn once offscreen (no per-frame shadowBlur). */
 function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
-  const size = kind === "bokeh" ? 64 : 32;
+  const size = kind === "bokeh" || kind === "smoke" ? 64 : 32;
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
@@ -575,9 +575,10 @@ function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
     g.addColorStop(0.35, "rgba(255,255,255,0.45)");
     g.addColorStop(1, "rgba(255,255,255,0)");
   } else if (kind === "smoke") {
-    g.addColorStop(0, "rgba(255,255,255,0.32)");
-    g.addColorStop(0.45, "rgba(255,255,255,0.14)");
-    g.addColorStop(0.78, "rgba(255,255,255,0.04)");
+    g.addColorStop(0, "rgba(255,255,255,0.30)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.25)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.15)");
+    g.addColorStop(0.75, "rgba(255,255,255,0.05)");
     g.addColorStop(1, "rgba(255,255,255,0)");
   } else {
     g.addColorStop(0, "rgba(255,255,255,0.38)");
@@ -1118,14 +1119,14 @@ export class FallingNotesRenderer {
 
   private spawnSmoke(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    const n = this.qualityTier === "tablet" ? 2 : 7 + Math.floor(Math.random() * 3);
+    const n = this.qualityTier === "tablet" ? 2 : 8 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) {
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 2.4,
-        y: cy - 14 - Math.random() * 52,
-        vx: (Math.random() - 0.5) * 0.12,
-        vy: -(0.04 + Math.random() * 0.08),
-        size: 54 + Math.random() * 58,
+        x: cx + (Math.random() - 0.5) * noteW * 4.8,
+        y: cy - 28 - Math.random() * 104,
+        vx: (Math.random() - 0.5) * 0.24,
+        vy: -(0.08 + Math.random() * 0.16),
+        size: 108 + Math.random() * 116,
         life: 1,
         decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
@@ -1133,7 +1134,7 @@ export class FallingNotesRenderer {
         kind: "smoke",
         born: performance.now(),
         phase: Math.random() * 6.28,
-        curl: 0.18 + Math.random() * 0.16,
+        curl: 0.36 + Math.random() * 0.32,
       });
     }
     this.smokeSpawned += n;
@@ -1216,11 +1217,11 @@ export class FallingNotesRenderer {
     const count = smoke ? 1 : 1 + extra;
     for (let i = 0; i < count; i++) {
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 1.4,
-        y: cy - Math.random() * 10,
-        vx: (Math.random() - 0.5) * (smoke ? 0.1 : 0.15),
-        vy: -((smoke ? 3 : 2.5) + Math.random() * (smoke ? 6 : 3)) / 60,
-        size: smoke ? 36 + Math.random() * 28 : 3.2 + Math.random() * 2.8,
+        x: cx + (Math.random() - 0.5) * noteW * (smoke ? 2.8 : 1.4),
+        y: cy - Math.random() * (smoke ? 20 : 10),
+        vx: (Math.random() - 0.5) * (smoke ? 0.2 : 0.15),
+        vy: -((smoke ? 6 : 2.5) + Math.random() * (smoke ? 12 : 3)) / 60,
+        size: smoke ? 72 + Math.random() * 56 : 3.2 + Math.random() * 2.8,
         life: 1,
         decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
@@ -1228,7 +1229,7 @@ export class FallingNotesRenderer {
         kind: smoke ? "smoke" : "spore",
         born: performance.now(),
         phase: Math.random() * 6.28,
-        curl: 0.2,
+        curl: smoke ? 0.4 : 0.2,
       });
       if (!smoke) this.sporeSpawned += 1;
       else this.smokeSpawned += 1;
@@ -1659,7 +1660,7 @@ export class FallingNotesRenderer {
             ? Math.min(1, Math.max(0, l / (p.decay * 60)))
             : l * l * (3 - 2 * l);
         sp.alpha =
-          Math.min(1, fade * (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.42 : 1.35)) * flick;
+          Math.min(1, fade * (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.21 : 1.35)) * flick;
         const d =
           p.kind === "smoke"
             ? p.size * (0.75 + (1 - l) * 0.9)

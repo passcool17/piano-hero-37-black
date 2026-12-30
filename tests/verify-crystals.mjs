@@ -303,16 +303,105 @@ try {
         label: k.label,
         background: k.background,
         textColor: k.textColor,
-        contrast: +contrast(k.textColor, k.background).toFixed(2),
+        originalColor: k.color,
+        outlineColor: k.outlineColor ?? null,
+        outlineWidth: k.outlineWidth ?? null,
+        contrast: k.outlineColor ? +contrast(k.outlineColor, k.background).toFixed(2) : 0,
       }));
       return rows;
     });
-    const nearWhite = (hex) => {
-      const n = parseInt(String(hex).replace("#", ""), 16);
-      return ((n >> 16) & 255) > 230 && ((n >> 8) & 255) > 230 && (n & 255) > 230;
-    };
-    const ok = Array.isArray(stickers) && stickers.length > 0 && stickers.every((k) => !nearWhite(k.background) && k.contrast >= 4.5);
-    check("white-key sticker tiles are not near-white and letters contrast >= 4.5", ok, stickers && stickers.slice(0, 8));
+    const ok = Array.isArray(stickers) && stickers.length > 0 && stickers.every((k) =>
+      k.background === "#808b98" && k.textColor === k.originalColor &&
+      k.outlineWidth >= 1.5 && k.outlineWidth <= 2 && k.contrast >= 4.5);
+    check("white-key grey tiles restore original letters with 1.5–2 px outline contrast >= 4.5", ok, stickers && stickers.slice(0, 8));
+    await ctx.close();
+  }
+
+  // Smoke extent and brightness for a repeatable single hit, compared with 0192cea.
+  {
+    const { ctx, page } = await open({ width: 1340, height: 800 });
+    await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await openSong(page, "carol-of-the-bells");
+    const ok = page.locator('[data-testid="pss-recommend-ok"]');
+    if (await ok.isVisible().catch(() => false)) await ok.click({ force: true });
+    const demo = page.locator("button", { hasText: /^Démo$|^Demo$/ }).first();
+    if (await demo.isVisible().catch(() => false)) await demo.click({ force: true });
+    await page.evaluate(() => {
+ const tier="tablet";
+ (async()=>{
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const t0=performance.now();
+  while(performance.now()-t0<15000){
+   const n=window.__notes;
+   if(n&&n.clock>0.15&&[...n.active.values()].some(b=>b.note))break;
+   await wait(30);
+  }
+  const n=window.__notes;
+  for(const name of ["spawnSmoke","spawnSpores","spawnFragments","trickleHold","spawnTrail","spawnBurst"]){
+   const original=n[name];
+   n[name]=function(...args){if(window.__allowSingleHit)return original.apply(n,args);};
+  }
+  n.clearParticles();
+  n.qualityTier=tier;
+  const cx=n.opts.width/2, cy=n.opts.height-6;
+  let seed=1234567;
+  const random=Math.random;
+  Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  window.__allowSingleHit=true;
+  try { n.spawnSmoke(cx,cy,40,0xffd452); }
+  finally { Math.random=random; window.__allowSingleHit=false; }
+  const start=performance.now();
+  const smoke=n.particles.filter(p=>p.kind==="smoke");
+  await wait(Math.max(0,start+2500-performance.now()));
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const alive=smoke.filter(p=>n.particles.includes(p)&&p.sprite);
+  const left=Math.min(...alive.map(p=>p.x-p.sprite.width/2));
+  const right=Math.max(...alive.map(p=>p.x+p.sprite.width/2));
+  const top=Math.min(...alive.map(p=>p.y-p.sprite.height/2));
+  const bottom=Math.max(...alive.map(p=>p.y+p.sprite.height/2));
+  // Draw on an opaque black background to measure the light actually displayed.
+  const canvas=n.app.renderer.extract.canvas({target:n.smokeLayer,resolution:1,clearColor:'#000000',antialias:false});
+  const c=document.createElement("canvas");
+  c.width=canvas.width;c.height=canvas.height;
+  const ctx=c.getContext("2d");
+  ctx.drawImage(canvas,0,0);
+  const data=ctx.getImageData(0,0,c.width,c.height).data;
+  let peak=0,peakAlpha=0,sum=0,count=0;
+  let minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+   const i=(y*c.width+x)*4;
+   const a=1;
+   const lum=(0.2126*data[i]+0.7152*data[i+1]+0.0722*data[i+2])*a;
+   peak=Math.max(peak,lum);peakAlpha=Math.max(peakAlpha,data[i+3]);sum+=lum;
+   if(lum>=1){
+    count++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   }
+  }
+  window.__smoke={
+   tier,elapsed:+((performance.now()-start)/1000).toFixed(3),
+   count:smoke.length,alive:alive.length,
+   sizes:alive.map(p=>+p.sprite.width.toFixed(1)),
+   alpha:alive.map(p=>+p.sprite.alpha.toFixed(3)),
+   bbox:{width:+(right-left).toFixed(2),height:+(bottom-top).toFixed(2)},
+   pixels:{width:maxX-minX+1,height:maxY-minY+1,count,
+    peakLuminance:+peak.toFixed(2),peakAlpha,totalLuminance:Math.round(sum)}
+  };
+ })().catch(e=>window.__smoke={error:String(e.stack||e)});
+    });
+    await page.waitForFunction(() => window.__smoke, null, { timeout: 30000 });
+    const sm = await page.evaluate(() => window.__smoke);
+    if (sm) delete sm.isolated;
+    const baseline = { width: 117.79, height: 111.36, peak: 40.77 };
+    check(
+      "smoke at t+2.5 s is at least 1.8x wider and taller than 0192cea without a brighter peak",
+      !!sm && sm.alive > 0 && sm.bbox.width >= baseline.width * 1.8 &&
+        sm.bbox.height >= baseline.height * 1.8 &&
+        sm.pixels.width >= baseline.width * 1.6 && sm.pixels.height >= baseline.height * 1.6 &&
+        sm.pixels.peakLuminance > 0 && sm.pixels.peakLuminance <= baseline.peak,
+      sm ? { elapsed: sm.elapsed, count: sm.count, bbox: sm.bbox, pixels: sm.pixels, error: sm.error } : sm,
+    );
     await ctx.close();
   }
 

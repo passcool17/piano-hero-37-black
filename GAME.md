@@ -86,10 +86,14 @@ Pascal asked for smoke and a mushroom-spore cloud that hangs about 5 seconds, th
 
 Targets are tablet landscape (~1340x800) and desktop, not phone. Quality tier: high, or tablet when the smoothed frame time stays above 20 ms. Tablet uses fewer spores and smoke sprites.
 
-White-key note tiles use the key grey #808b98. Letters stay coloured but are darkened, because lightening cannot reach 4.5:1 on that grey (white itself is about 3.5:1).
+White-key note tiles use the key grey #808b98. Letters use their original vivid colours with a 2 px black outline (#000000), which gives 6.06:1 contrast against the tile.
 
 ## Five-second smoke and spores (2026-12-30)
 
 Smoke and spores age and move according to real elapsed time. In dense passages, new bursts emit fewer particles so existing smoke and spores keep their full lifetime. If the cap is exceeded, short-lived sparks and fragments are removed first; any further thinning is spread across old and new clouds. tests/verify-crystals.mjs tracks one hit after four seconds of playback and checks that its spores and smoke remain visible at 4.8 seconds and are gone by 5.8 seconds.
 
 Compared with 0cb3d8e, spores rise at half the speed and spread 50% farther sideways, while retaining their swirl.
+
+## Wider, softer smoke (2026-12-30)
+
+Compared with 0192cea, smoke puffs, their initial offsets and their velocities are twice as large horizontally and vertically. Smoke sprite alpha is halved from 0.42 to 0.21 and the texture gradient is softer. High quality emits 8–10 puffs per burst; tablet still emits 2. Lifetime and spores are unchanged.
