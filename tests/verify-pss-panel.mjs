@@ -37,6 +37,17 @@ async function open(lang, viewport) {
   const ctx = await browser.newContext({
     viewport, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true, serviceWorkers: "block",
   });
+  await ctx.addInitScript(() => {
+    window.__midiSent = [];
+    const output = {
+      name: "PSS-A50",
+      send(data) { window.__midiSent.push(Array.from(data)); },
+    };
+    navigator.requestMIDIAccess = async () => ({
+      outputs: new Map([["pss", output]]),
+      inputs: new Map(),
+    });
+  });
   const page = await ctx.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
@@ -89,8 +100,6 @@ try {
     { voiceNo, voiceName }
   );
   const text = shown ? await panel.innerText() : "";
-  check("panel shows octave, volume, arpeggio off, motion effect", /00/.test(text) && /13/.test(text) && /arp/i.test(text) && /motion/i.test(text), text.slice(0, 240));
-
   // Play must not start the countdown while the panel is open.
   const okEarly = page.locator('[data-testid="pss-recommend-ok"]');
   if (shown) {
@@ -100,6 +109,29 @@ try {
   } else {
     check("OK button is focused when the panel opens", false);
   }
+  const applyVisible = shown && (await page.locator('[data-testid="pss-recommend-apply"]').isVisible().catch(() => false));
+  const applyLabel = applyVisible ? await page.locator('[data-testid="pss-recommend-apply"]').textContent() : "";
+  check("apply-to-keyboard button is shown", applyVisible && /Appliquer au clavier/.test(applyLabel || ""), applyLabel);
+  const pcNote = shown ? await page.locator('[data-testid="pss-recommend-pc-note"]').textContent().catch(() => "") : "";
+  if (applyVisible) {
+    await page.locator('[data-testid="pss-recommend-apply"]').click();
+    await page.waitForTimeout(200);
+  }
+  const sent = await page.evaluate(() => window.__midiSent || []);
+  const applyVoiceNo = shown ? Number(await page.locator('[data-testid="pss-recommend"]').getAttribute("data-voice")) : 0;
+  const expectedPc = { 1: 0, 2: 4, 5: 16, 7: 21, 9: 24, 18: 48, 22: 46, 25: 73, 28: 56, 37: 89, 41: 11, 42: 12 }[applyVoiceNo];
+  check(
+    "mock MIDI output receives CC0, CC32 and PC on channel 1",
+    JSON.stringify(sent) === JSON.stringify([[0xb0, 0, 0], [0xb0, 32, 0], [0xc0, expectedPc]]),
+    { applyVoiceNo, expectedPc, sent },
+  );
+  const stillOpen = await page.locator('[data-testid="pss-recommend"]').isVisible().catch(() => false);
+  check("apply does not close the panel or start the countdown", stillOpen);
+
+  check("panel says Program Change receive must be on", /Pon/.test(pcNote || "") && /p\. 12|p\.12/.test(pcNote || ""), pcNote);
+
+  check("panel shows octave, volume, arpeggio off, motion effect", /00/.test(text) && /13/.test(text) && /arp/i.test(text) && /motion/i.test(text), text.slice(0, 240));
+
   const playBtn = page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first();
   if (shown && (await playBtn.isVisible().catch(() => false))) {
     await playBtn.click({ force: true });
@@ -110,6 +142,11 @@ try {
   }
 
   if (shots && shown) {
+    await panel.locator("h2").scrollIntoViewIfNeeded().catch(() => {});
+    await page.evaluate(() => {
+      const box = document.querySelector('[data-testid="pss-recommend"] > div');
+      if (box) box.scrollTop = 0;
+    });
     await page.setViewportSize({ width: 915, height: 412 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: shots + "/pss-panel-915x412.png" });

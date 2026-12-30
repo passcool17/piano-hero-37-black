@@ -49,6 +49,9 @@ Sources (official Yamaha downloads):
   - p.2: Program Change can be received, “However, the Voice as played from the keyboard is maintained and does not change.”
   - p.3: by default incoming data does not affect the panel voices.
   - p.4: MIDI Implementation Chart, Program Change Recognized = o (0–127).
-- No “Apply to keyboard” button, because a received Program Change does not change the voice played on the keyboard.
+- **Appliquer au clavier** sends CC0 + CC32 + Program Change on channel 1 to the connected PSS-A50 output. Bank MSB/LSB and list program numbers come from the Voice List, p.14. Transmitted program = list number − 1 (p.14 note).
+- Program Change receive on/off: Owner's Manual p.12, hold [SHIFT] and press the PROGRAM CHANGE key, then [+]/[-] for Pon/PoF.
+- MIDI Reference p.4: Bank Select 0,32 Recognized = o; Program Change Recognized = o 0–127.
+- Caveat, MIDI Reference p.2: received program change can be enabled, “However, the Voice as played from the keyboard is maintained and does not change.” p.3: by default incoming data does not affect the panel voices. Not tested on the real keyboard.
 
 Per-song moods are in `frontend/src/utils/pssRecommendations.ts` for all 49 built-in songs. Unknown songs default to 001 Grand Piano.

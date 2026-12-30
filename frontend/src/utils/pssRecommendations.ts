@@ -157,3 +157,32 @@ export function setPssPanelEnabled(on: boolean): void {
     /* ignore */
   }
 }
+
+/** Bytes for channel 1: Bank Select MSB (CC0), Bank Select LSB (CC32), Program Change.
+ *  The voice list prints Program Change as 1-128, so the transmitted value is listProgram - 1
+ *  (Owner's Manual p.14). */
+export function pssVoiceMessages(voice: PssVoice): number[][] {
+  return [
+    [0xb0, 0, voice.msb],
+    [0xb0, 32, voice.lsb],
+    [0xc0, voice.listProgram - 1],
+  ];
+}
+
+export type PssApplyResult = "sent" | "no-output" | "unsupported" | "error";
+
+export async function applyPssVoice(voice: PssVoice): Promise<PssApplyResult> {
+  if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) return "unsupported";
+  try {
+    const access = await navigator.requestMIDIAccess({ sysex: false });
+    const outputs = [...access.outputs.values()];
+    const out =
+      outputs.find((o) => /pss-?a50/i.test(o.name || "")) ??
+      (outputs.length === 1 ? outputs[0] : undefined);
+    if (!out) return "no-output";
+    for (const msg of pssVoiceMessages(voice)) out.send(msg);
+    return "sent";
+  } catch {
+    return "error";
+  }
+}

@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { BUILTIN_SONGS, WARMUP_SONGS } from "../songs/builtinSongs";
-import { PSS_VOICES, SONG_MOODS, recommendPss } from "../utils/pssRecommendations";
+import {
+  PSS_VOICES,
+  SONG_MOODS,
+  pssVoiceMessages,
+  recommendPss,
+} from "../utils/pssRecommendations";
 
 describe("PSS-A50 recommended settings", () => {
   it("covers all 49 built-in songs", () => {
@@ -10,6 +15,17 @@ describe("PSS-A50 recommended settings", () => {
       const rec = recommendPss(song.id);
       expect(PSS_VOICES[rec.voice.no].name).toBe(rec.voice.name);
     }
+  });
+
+  it("builds channel 1 bank select and program change from the voice list", () => {
+    // Vibraphone: voice 41, MSB 0, LSB 0, list program 12, so MIDI program 11.
+    expect(pssVoiceMessages(PSS_VOICES[41])).toEqual([
+      [0xb0, 0, 0],
+      [0xb0, 32, 0],
+      [0xc0, 11],
+    ]);
+    // Grand Piano: list program 1, so MIDI program 0.
+    expect(pssVoiceMessages(PSS_VOICES[1])[2]).toEqual([0xc0, 0]);
   });
 
   it("uses Grand Piano as the default for an unknown song", () => {

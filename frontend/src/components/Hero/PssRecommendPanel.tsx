@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { currentLang } from "../../i18n";
 import { currentBuiltinSong } from "../../songs/builtinSongs";
 import { useAppStore } from "../../store/useAppStore";
-import { pssPanelEnabled, recommendPss, setPssPanelEnabled } from "../../utils/pssRecommendations";
+import {
+  applyPssVoice,
+  pssPanelEnabled,
+  recommendPss,
+  setPssPanelEnabled,
+} from "../../utils/pssRecommendations";
 
 const T = {
   fr: {
@@ -19,6 +24,13 @@ const T = {
     ok: "OK",
     hide: "Ne plus afficher",
     note: "Le décompte commence après OK.",
+    apply: "Appliquer au clavier",
+    applyHint:
+      "La réception Program Change doit être activée (Pon) : maintenir [SHIFT] et appuyer sur la touche PROGRAM CHANGE, puis [+] (mode d’emploi p. 12). La référence MIDI p. 4 indique que Program Change et Bank Select sont reçus. La p. 2 précise toutefois que la sonorité jouée au clavier est conservée et ne change pas.",
+    sent: "Messages envoyés au PSS-A50.",
+    noOutput: "Aucun PSS-A50 branché en MIDI.",
+    unsupported: "Ce navigateur ne permet pas le MIDI.",
+    error: "Envoi MIDI impossible.",
   },
   en: {
     title: "Recommended PSS-A50 settings",
@@ -34,6 +46,13 @@ const T = {
     ok: "OK",
     hide: "Don't show again",
     note: "The countdown starts after OK.",
+    apply: "Apply to keyboard",
+    applyHint:
+      "Program Change receive must be on (Pon): hold [SHIFT], press the PROGRAM CHANGE key, then [+] (Owner's Manual p.12). MIDI Reference p.4 lists Program Change and Bank Select as received. Page 2 also says the voice played from the keyboard is maintained and does not change.",
+    sent: "Messages sent to the PSS-A50.",
+    noOutput: "No PSS-A50 MIDI output found.",
+    unsupported: "This browser does not support MIDI.",
+    error: "Could not send MIDI.",
   },
 };
 
@@ -43,6 +62,7 @@ export function PssRecommendPanel() {
   const [open, setOpen] = useState(false);
   const [songId, setSongId] = useState<string | null>(null);
   const okRef = useRef<HTMLButtonElement>(null);
+  const [applyMsg, setApplyMsg] = useState("");
   const lang = currentLang() === "fr" ? "fr" : "en";
   const t = T[lang];
 
@@ -118,7 +138,9 @@ export function PssRecommendPanel() {
         style={{
           width: "min(420px, 100%)",
           maxHeight: "92vh",
-          overflow: "auto",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
           background: "#050505",
           color: "#f4f4f5",
           border: "1px solid rgba(255,212,82,0.45)",
@@ -127,37 +149,93 @@ export function PssRecommendPanel() {
           padding: "14px 16px 12px",
         }}
       >
-        <h2 id="pss-recommend-title" style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 800 }}>
-          {t.title}
-        </h2>
-        <dl
+        <div style={{ overflow: "auto", minHeight: 0 }}>
+          <h2 id="pss-recommend-title" style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 800 }}>
+            {t.title}
+          </h2>
+          <dl
+            style={{
+              margin: 0,
+              display: "grid",
+              gridTemplateColumns: "auto 1fr",
+              gap: "6px 12px",
+              fontSize: 14,
+            }}
+          >
+            <dt style={{ color: "#d4d4d8" }}>{t.voice}</dt>
+            <dd style={{ margin: 0, fontWeight: 700 }}>
+              {voiceNo} · {rec.voice.name}
+            </dd>
+            <dt style={{ color: "#d4d4d8" }}>{t.button}</dt>
+            <dd style={{ margin: 0 }}>[{rec.voice.button}]</dd>
+            <dt style={{ color: "#d4d4d8" }}>{t.octave}</dt>
+            <dd style={{ margin: 0 }}>{rec.octave}</dd>
+            <dt style={{ color: "#d4d4d8" }}>{t.volume}</dt>
+            <dd style={{ margin: 0 }}>
+              {rec.volume} <span style={{ color: "#a1a1aa" }}>({t.volumeHint})</span>
+            </dd>
+            <dt style={{ color: "#d4d4d8" }}>{t.arp}</dt>
+            <dd style={{ margin: 0 }}>{t.arpHint}</dd>
+            <dt style={{ color: "#d4d4d8" }}>{t.motion}</dt>
+            <dd style={{ margin: 0 }}>{t.motionHint}</dd>
+          </dl>
+          <p style={{ margin: "8px 0 6px", fontSize: 12, color: "#a1a1aa" }}>{t.note}</p>
+          <p
+            data-testid="pss-recommend-pc-note"
+            style={{ margin: "0 0 10px", fontSize: 12, color: "#d4d4d8" }}
+          >
+            {t.applyHint}
+          </p>
+          {applyMsg && (
+            <p
+              role="status"
+              data-testid="pss-recommend-apply-status"
+              style={{ margin: "0 0 8px", fontSize: 12 }}
+            >
+              {applyMsg}
+            </p>
+          )}
+        </div>
+        <div
           style={{
-            margin: 0,
-            display: "grid",
-            gridTemplateColumns: "auto 1fr",
-            gap: "6px 12px",
-            fontSize: 14,
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: 8,
+            flexWrap: "wrap",
+            paddingTop: 8,
+            flexShrink: 0,
           }}
         >
-          <dt style={{ color: "#d4d4d8" }}>{t.voice}</dt>
-          <dd style={{ margin: 0, fontWeight: 700 }}>
-            {voiceNo} · {rec.voice.name}
-          </dd>
-          <dt style={{ color: "#d4d4d8" }}>{t.button}</dt>
-          <dd style={{ margin: 0 }}>[{rec.voice.button}]</dd>
-          <dt style={{ color: "#d4d4d8" }}>{t.octave}</dt>
-          <dd style={{ margin: 0 }}>{rec.octave}</dd>
-          <dt style={{ color: "#d4d4d8" }}>{t.volume}</dt>
-          <dd style={{ margin: 0 }}>
-            {rec.volume} <span style={{ color: "#a1a1aa" }}>({t.volumeHint})</span>
-          </dd>
-          <dt style={{ color: "#d4d4d8" }}>{t.arp}</dt>
-          <dd style={{ margin: 0 }}>{t.arpHint}</dd>
-          <dt style={{ color: "#d4d4d8" }}>{t.motion}</dt>
-          <dd style={{ margin: 0 }}>{t.motionHint}</dd>
-        </dl>
-        <p style={{ margin: "8px 0 10px", fontSize: 12, color: "#a1a1aa" }}>{t.note}</p>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            data-testid="pss-recommend-apply"
+            onClick={() => {
+              void applyPssVoice(rec.voice).then((result) => {
+                setApplyMsg(
+                  result === "sent"
+                    ? t.sent
+                    : result === "no-output"
+                      ? t.noOutput
+                      : result === "unsupported"
+                        ? t.unsupported
+                        : t.error
+                );
+              });
+            }}
+            style={{
+              minHeight: 40,
+              padding: "0 12px",
+              borderRadius: 8,
+              border: "1px solid rgba(255,212,82,0.55)",
+              background: "#141414",
+              color: "#ffd452",
+              fontWeight: 700,
+              fontFamily: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            {t.apply}
+          </button>
           <button
             type="button"
             data-testid="pss-recommend-hide"
