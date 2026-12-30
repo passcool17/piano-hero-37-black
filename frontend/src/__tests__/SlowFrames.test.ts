@@ -169,8 +169,12 @@ describe("slow frames", () => {
     eng.clock._startOffset = 2.1;
     Tone.getTransport().seconds = 0;
     eng._state.currentSeconds = 1.4;
-    const now = performance.now();
-    (syncEngine.onMidiInput as (...args: unknown[]) => void)(62, 90, false, now - 200);
-    expect(heroScore.state.lastJudge?.kind).toBe("perfect");
+    const nowSpy = vi.spyOn(performance, "now").mockReturnValue(10_000);
+    try {
+      (syncEngine.onMidiInput as (...args: unknown[]) => void)(62, 90, false, 9_800);
+      expect(heroScore.state.lastJudge?.kind).toBe("perfect");
+    } finally {
+      nowSpy.mockRestore();
+    }
   });
 });
