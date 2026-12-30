@@ -21,18 +21,30 @@ function mix(color: number, toward: number, t: number): number {
 
 type Pt = [number, number];
 
-/** Pointed hexagonal outline: sharp tips at top and bottom, straight side walls. */
-export function gemOutline(w: number, h: number, variant: number, inset = 3): Pt[] {
-  const v = ((variant % 3) + 3) % 3;
-  const shoulder = v === 0 ? 0.2 : v === 1 ? 0.26 : 0.16;
-  const tipShift = v === 2 ? -4 : v === 1 ? 3 : 0;
+/** Emerald-cut outline: rectangle with chamfered corners (octagon). Chamfer stays a fixed share of width. */
+export function gemOutline(w: number, h: number, _variant: number, inset = 3): Pt[] {
+  return emeraldOctagon(w, h, inset, chamferSize(w, h));
+}
+
+function chamferSize(w: number, h: number): number {
+  return Math.max(6, Math.min(w * 0.18, h * 0.28, w * 0.28));
+}
+
+function emeraldOctagon(w: number, h: number, inset: number, chamfer: number): Pt[] {
+  const x0 = inset;
+  const y0 = inset;
+  const x1 = w - inset;
+  const y1 = h - inset;
+  const c = Math.max(2, Math.min(chamfer, (x1 - x0) / 2 - 1, (y1 - y0) / 2 - 1));
   return [
-    [w / 2 + tipShift, inset],
-    [w - inset, inset + h * shoulder],
-    [w - inset, h - inset - h * shoulder],
-    [w / 2 - tipShift * 0.5, h - inset],
-    [inset, h - inset - h * shoulder],
-    [inset, inset + h * shoulder],
+    [x0 + c, y0],
+    [x1 - c, y0],
+    [x1, y0 + c],
+    [x1, y1 - c],
+    [x1 - c, y1],
+    [x0 + c, y1],
+    [x0, y1 - c],
+    [x0, y0 + c],
   ];
 }
 
@@ -43,40 +55,38 @@ function path(ctx: CanvasRenderingContext2D, pts: Pt[]) {
   ctx.closePath();
 }
 
-function facet(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string) {
-  path(ctx, pts);
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
 /**
- * Cut gemstone with pointed ends, 5 facet planes of distinct brightness,
- * translucent body, bright rim, inner glow core and a white specular streak.
- * Drawn once per colour+variant and cached.
+ * Emerald cut: octagon outline, flat rectangular table, concentric stepped facet rings.
+ * Texture height follows the note aspect, so chamfered corners keep their size on long notes.
  */
-export function crystalCanvas(color: number, variant: number): HTMLCanvasElement {
-  const key = color.toString(16) + ":" + variant;
+export function crystalCanvas(
+  color: number,
+  variant: number,
+  aspect = CRYSTAL_TEX_H / CRYSTAL_TEX_W
+): HTMLCanvasElement {
+  const ratio = Math.max(0.45, Math.min(8, aspect));
+  const bucket = Math.round(ratio * 16) / 16;
+  const key = color.toString(16) + ":" + variant + ":" + bucket.toFixed(4);
   const hit = cache.get(key);
   if (hit) return hit;
 
   const w = CRYSTAL_TEX_W;
-  const h = CRYSTAL_TEX_H;
+  const h = Math.max(36, Math.round(w * bucket));
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d")!;
   const v = ((variant % 3) + 3) % 3;
-  const outer = gemOutline(w, h, v, 3);
-  const [top, ur, lr, bot, ll, ul] = outer;
+  const chamfer = chamferSize(w, h);
+  const outer = emeraldOctagon(w, h, 3, chamfer);
   const cx = w / 2;
   const cy = h / 2;
 
-  // Soft outer halo, gem-shaped, so the stone looks luminous without a rectangular glow.
   ctx.save();
-  ctx.shadowColor = hex(mix(color, 0xffffff, 0.35), 0.9);
-  ctx.shadowBlur = 7;
+  ctx.shadowColor = hex(mix(color, 0xffffff, 0.3), 0.7);
+  ctx.shadowBlur = 5;
   path(ctx, outer);
-  ctx.fillStyle = hex(color, 0.55);
+  ctx.fillStyle = hex(color, 0.7);
   ctx.fill();
   ctx.restore();
 
@@ -84,83 +94,83 @@ export function crystalCanvas(color: number, variant: number): HTMLCanvasElement
   path(ctx, outer);
   ctx.clip();
 
-  // Translucent body.
-  ctx.fillStyle = hex(color, 0.55);
+  // Outer step: bright rim band.
+  path(ctx, outer);
+  ctx.fillStyle = hex(mix(color, 0xffffff, 0.55), 0.95);
+  ctx.fill();
+
+  // Step rings toward the table. Each ring a different brightness.
+  const rings: Array<[number, number, number]> = [
+    [9, 0.08, 0.92],
+    [16, -0.22, 0.9],
+    [23, 0.28, 0.88],
+  ];
+  for (const [inset, tone, alpha] of rings) {
+    const ring = emeraldOctagon(w, h, inset, Math.max(3, chamfer - inset * 0.35));
+    path(ctx, ring);
+    const fill = tone >= 0 ? mix(color, 0xffffff, tone) : mix(color, 0x000000, -tone);
+    ctx.fillStyle = hex(fill, alpha);
+    ctx.fill();
+    path(ctx, ring);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  // Flat rectangular table, slightly chamfered so it stays emerald-cut.
+  const tableInsetX = Math.min(30, w * 0.32);
+  const tableInsetY = Math.min(30, Math.max(16, h * 0.18));
+  const table = emeraldOctagon(
+    w - tableInsetX * 2 + 6,
+    h - tableInsetY * 2 + 6,
+    3,
+    Math.max(3, chamfer * 0.45)
+  ).map(([x, y]) => [x + tableInsetX - 3, y + tableInsetY - 3] as Pt);
+  path(ctx, table);
+  ctx.fillStyle = hex(mix(color, 0x000000, v === 1 ? 0.12 : 0.04), 0.72);
+  ctx.fill();
+  path(ctx, table);
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Left wall darker, right wall lit, kept light so steps still read.
+  const wall = ctx.createLinearGradient(0, 0, w, 0);
+  wall.addColorStop(0, "rgba(0,0,0,0.28)");
+  wall.addColorStop(0.45, "rgba(0,0,0,0)");
+  wall.addColorStop(1, "rgba(255,255,255,0.22)");
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, h);
 
-  // Inner table, inset, splits the stone into a crown, a pavilion and side walls.
-  const ix = 15;
-  const table: Pt[] = [
-    [cx, h * 0.2],
-    [w - ix, h * 0.32],
-    [w - ix, h * 0.68],
-    [cx, h * 0.8],
-    [ix, h * 0.68],
-    [ix, h * 0.32],
-  ];
-  const [tTop, tUR, tLR, tBot, tLL, tUL] = table;
-
-  // 1. Left wall: dark.
-  facet(ctx, [ul, ll, tLL, tUL], hex(mix(color, 0x000000, 0.45), 0.78));
-  // 2. Right wall: bright lit band.
-  facet(ctx, [ur, lr, tLR, tUR], hex(mix(color, 0xffffff, 0.62), 0.92));
-  // 3. Crown (top): medium-bright, split left/right.
-  facet(ctx, [top, ul, tUL, tTop], hex(mix(color, 0xffffff, 0.25), 0.7));
-  facet(ctx, [top, ur, tUR, tTop], hex(mix(color, 0xffffff, 0.8), 0.85));
-  // 4. Pavilion (bottom).
-  facet(ctx, [bot, ll, tLL, tBot], hex(mix(color, 0x000000, 0.25), 0.72));
-  facet(ctx, [bot, lr, tLR, tBot], hex(mix(color, 0xffffff, 0.4), 0.78));
-  // 5. Table: translucent, slightly deeper so facets read around it.
-  facet(ctx, table, hex(mix(color, 0x000000, v === 1 ? 0.2 : 0.08), 0.5));
-
-  // Inner glow core behind the letter.
-  const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, w * 0.42);
-  glow.addColorStop(0, hex(mix(color, 0xffffff, 0.75), 0.85));
-  glow.addColorStop(0.55, hex(mix(color, 0xffffff, 0.3), 0.45));
+  // Inner glow behind the letter.
+  const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, Math.min(w, h) * 0.42);
+  glow.addColorStop(0, hex(mix(color, 0xffffff, 0.8), 0.7));
+  glow.addColorStop(0.6, hex(mix(color, 0xffffff, 0.25), 0.22));
   glow.addColorStop(1, hex(color, 0));
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  // White specular streak across the upper-right crown.
+  // Specular streak on the upper-right table edge.
   ctx.save();
-  ctx.translate(cx + 8, h * 0.2);
-  ctx.rotate(-0.9 + v * 0.15);
-  const streak = ctx.createLinearGradient(0, -3, 0, 3);
+  ctx.translate(cx + w * 0.1, Math.min(cy - 6, h * 0.28));
+  ctx.rotate(-0.55 + v * 0.08);
+  const streak = ctx.createLinearGradient(0, -2.5, 0, 2.5);
   streak.addColorStop(0, "rgba(255,255,255,0)");
-  streak.addColorStop(0.5, "rgba(255,255,255,0.95)");
+  streak.addColorStop(0.5, "rgba(255,255,255,0.9)");
   streak.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = streak;
-  ctx.fillRect(-16, -2.2, 34, 4.4);
+  ctx.fillRect(-w * 0.16, -2, w * 0.32, 4);
+  ctx.restore();
   ctx.restore();
 
-  // Facet seam lines.
-  ctx.strokeStyle = "rgba(255,255,255,0.55)";
-  ctx.lineWidth = 1.2;
-  const seams: Array<[Pt, Pt]> = [
-    [top, tTop],
-    [ul, tUL],
-    [ur, tUR],
-    [ll, tLL],
-    [lr, tLR],
-    [bot, tBot],
-  ];
-  for (const [a, b] of seams) {
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Bright rim, about 2 px on the displayed note (texture is ~2-4x note size).
   path(ctx, outer);
   ctx.strokeStyle = hex(mix(color, 0xffffff, 0.85), 1);
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 3.5;
   ctx.lineJoin = "miter";
   ctx.stroke();
   path(ctx, outer);
   ctx.strokeStyle = "rgba(255,255,255,0.95)";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   cache.set(key, c);

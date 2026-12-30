@@ -12,6 +12,9 @@
  * Pascal (Dec 29, 2026): "les gros caractères seulement" - the big letter only,
  * no solfège, no octave number. Same in French and English.
  */
+/** Same grey-blue as the main face of the on-screen white keys (C_WHITE_MID). */
+export const STICKER_TILE_BG = "#808b98";
+
 export const STICKER_COLORS: Record<string, string> = {
   C: "#d30815",
   D: "#8e5393",
@@ -67,6 +70,31 @@ export function keySticker(midi: number): KeySticker {
   const letter = label[0];
   const color = STICKER_COLORS[letter];
   return white
-    ? { label, white, color, textColor: color, background: "#ffffff" }
+    ? { label, white, color, textColor: darkenLetter(color), background: STICKER_TILE_BG }
     : { label, white, color, textColor: "#ffffff", background: "#1c1c1c" };
+}
+
+/**
+ * Darken a letter colour, keeping its hue, until it contrasts with the grey tile.
+ * Lightening cannot reach 4.5:1 here: even white is only about 3.5:1 on #808b98.
+ */
+const LETTER_DARKEN: Record<string, number> = {
+  "#d30815": 0.37,
+  "#8e5393": 0.34,
+  "#df8216": 0.23,
+  "#17ed1b": 0.17,
+  "#0503de": 0.59,
+  "#18f3f0": 0.16,
+  "#099545": 0.28,
+};
+
+export function darkenLetter(hex: string): string {
+  const factor = LETTER_DARKEN[hex.toLowerCase()] ?? 0.3;
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
+    Math.round(c * factor)
+      .toString(16)
+      .padStart(2, "0")
+  );
+  return "#" + ch.join("");
 }

@@ -79,3 +79,11 @@ Every launch opens the Songs window (start song picker). Closing it returns to t
 ## Sheet credits and sharing (2026-12-30)
 
 Sheet music names the composer and labels the arranger in French or English. Share descriptions give the current number of built-in songs (frontend/src/**tests**/ShareDescription.test.ts). Target screens: desktop and 11-inch tablet in landscape, tested at 1340x800 and 1366x768.
+
+## Emerald cut, smoke and spores (2026-12-30)
+
+Pascal asked for smoke and a mushroom-spore cloud that hangs about 5 seconds, then said the pointed hex gems were too sharp. Notes are emerald-cut: rectangle with chamfered corners, stepped facet rings, flat table. Long notes use the same cut drawn at their aspect, so corners stay the same size. The circular hit bloom and ring are removed; a hit makes a smoke puff. Spores swirl and drift farther, and stay about 5 seconds.
+
+Targets are tablet landscape (~1340x800) and desktop, not phone. Quality tier: high, or tablet when the smoothed frame time stays above 20 ms. Tablet uses fewer spores and smoke sprites.
+
+White-key note tiles use the key grey #808b98. Letters stay coloured but are darkened, because lightening cannot reach 4.5:1 on that grey (white itself is about 3.5:1).

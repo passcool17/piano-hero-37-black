@@ -448,7 +448,7 @@ export class PianoKeyboard {
         .roundRect(-w / 2, -h / 2 + 1.5, w, h, r)
         .fill({ color: 0x000000, alpha: white ? 0.22 : 0.45 });
       if (white) {
-        st.bg.roundRect(-w / 2, -h / 2, w, h, r).fill(0xffffff);
+        st.bg.roundRect(-w / 2, -h / 2, w, h, r).fill(0x808b98);
         st.bg.roundRect(-w / 2, -h / 2, w, h, r).stroke({ width: 1, color: 0x000000, alpha: 0.18 });
       } else {
         st.bg.roundRect(-w / 2, -h / 2, w, h, r).fill(0x1c1c1c);

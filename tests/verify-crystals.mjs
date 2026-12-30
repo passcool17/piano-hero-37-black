@@ -127,28 +127,25 @@ try {
         document.querySelectorAll(sel).forEach((e) => { e.style.visibility = "hidden"; });
       }
     });
-    const shot = await page.screenshot({ path: '/tmp/test-sample.png' });
-    const pixels = geom && geom.w ? await page.evaluate(async ({ shotB64, geom }) => {
-      const img = new Image();
-      img.src = "data:image/png;base64," + shotB64;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
+    const pixels = await page.evaluate(() => {
+      const n = window.__notes;
+      const bar = n && [...n.active.values()].find((b) => b.crystal && b.crystal.texture?.source?.resource instanceof HTMLCanvasElement);
+      if (!bar) return null;
+      const c = bar.crystal.texture.source.resource;
       const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0);
-      const scale = img.width / window.innerWidth;
-      const sample = (px, py) => {
-        const d = ctx.getImageData(Math.round(px * scale), Math.round(py * scale), 1, 1).data;
-        return d[0] + d[1] + d[2];
+      const img = ctx.getImageData(0, 0, c.width, c.height).data;
+      const sumAt = (x, y) => {
+        const i = (Math.max(0, Math.min(c.height - 1, y)) * c.width + Math.max(0, Math.min(c.width - 1, x))) * 4;
+        if (img[i + 3] < 40) return 0;
+        return img[i] + img[i + 1] + img[i + 2];
       };
-      const edge = Math.max(
-        sample(geom.x + 3.5, geom.y + geom.h * 0.45),
-        sample(geom.x + geom.w - 3.5, geom.y + geom.h * 0.45),
-      );
-      const centre = sample(geom.x + geom.w * 0.5, geom.y + geom.h * 0.32);
-      return { edge, centre, w: geom.w, h: geom.h, bars: geom.bars };
-    }, { shotB64: shot.toString("base64"), geom }) : geom;
+      const y = Math.round(c.height * 0.5);
+      let edge = 0;
+      for (let x = 0; x < Math.round(c.width * 0.18); x++) edge = Math.max(edge, sumAt(x, y));
+      for (let x = Math.round(c.width * 0.82); x < c.width; x++) edge = Math.max(edge, sumAt(x, y));
+      const centre = sumAt(Math.round(c.width * 0.5), Math.round(c.height * 0.42));
+      return { edge, centre, w: c.width, h: c.height };
+    });
     check("facet rim is brighter than crystal centre", !!pixels && pixels.edge > pixels.centre + 20, pixels);
 
     const texCorner = await page.evaluate(() => {
@@ -161,11 +158,28 @@ try {
         const d = ctx.getImageData(Math.round(fx * (c.width - 1)), Math.round(fy * (c.height - 1)), 1, 1).data;
         return { a: d[3], sum: d[0] + d[1] + d[2] };
       };
-      return { w: c.width, h: c.height, tl: pix(0.08, 0.05), tr: pix(0.92, 0.05), centre: pix(0.5, 0.4) };
+      const alphaAt = (x, y) => ctx.getImageData(Math.max(0, Math.min(c.width - 1, Math.round(x))), Math.max(0, Math.min(c.height - 1, Math.round(y))), 1, 1).data[3];
+      const widthAt = (fy) => {
+        const y = Math.round(fy * (c.height - 1));
+        let left = -1, right = -1;
+        for (let x = 0; x < c.width; x++) {
+          if (alphaAt(x, y) > 40) { if (left < 0) left = x; right = x; }
+        }
+        return left < 0 ? 0 : right - left + 1;
+      };
+      return {
+        w: c.width, h: c.height,
+        tl: pix(0.02, 0.015), tr: pix(0.98, 0.015), bl: pix(0.02, 0.985), br: pix(0.98, 0.985),
+        centre: pix(0.5, 0.4),
+        widths: [widthAt(0.25), widthAt(0.5), widthAt(0.75)], topWidth: widthAt(0.12),
+      };
     });
+    const widths = texCorner?.widths ?? [];
+    const wMax = Math.max(...widths, 1);
+    const wMin = widths.length ? Math.min(...widths) : 0;
     check(
-      "gem texture top corners are transparent and centre is opaque",
-      !!texCorner && texCorner.tl.a < 20 && texCorner.tr.a < 20 && texCorner.centre.a > 180,
+      "emerald cut: chamfered corners transparent, centre opaque, sides parallel",
+      !!texCorner && texCorner.tl.a < 20 && texCorner.tr.a < 20 && texCorner.bl.a < 20 && texCorner.br.a < 20 && texCorner.centre.a > 180 && widths.length === 3 && (wMax - wMin) / wMax <= 0.05 && (texCorner.topWidth ?? 0) >= (widths[1] ?? 1) * 0.85,
       texCorner,
     );
 
@@ -206,7 +220,7 @@ try {
   }
 
   {
-    const { ctx, page } = await open({ width: 412, height: 915 });
+    const { ctx, page } = await open({ width: 1340, height: 800 });
     await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
@@ -223,13 +237,16 @@ try {
       if (dbg && dbg.shattered > 0) { first = Date.now(); break; }
       await page.waitForTimeout(80);
     }
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1000);
     const soon = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
-    check("at least 10 spores within 1 s after a hit", !!first && !!soon && (soon.sporeAlive ?? 0) >= 10, { first, soon });
+    check("at least 40 spores about 1 s after a hit", !!first && !!soon && (soon.sporeAlive ?? 0) >= 40, { first, soon });
     await page.waitForTimeout(2000);
+    const mid = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
+    check("smoke still present about 3 s after a hit", !!mid && (mid.smokeAlive ?? 0) > 0, mid);
+    await page.waitForTimeout(1500);
     const later = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
-    check("at least 5 spores still alive 2 s after the hit", !!later && (later.sporeAlive ?? 0) >= 5, later);
-    check("particles stay pooled and capped", !!later && later.particles <= 320, later);
+    check("at least 20 spores still alive about 4.5 s after a hit", !!later && (later.sporeAlive ?? 0) >= 20, later);
+    check("particles stay pooled and capped", !!later && later.particles <= 2200, later);
     await ctx.close();
   }
 
@@ -259,6 +276,46 @@ try {
     check("settings icon fully visible at 412x915", !!gear && gear.right <= gear.vw - 1 && gear.left >= 0, gear);
     await ctx.close();
   }
+  {
+    const { ctx, page } = await open({ width: 1340, height: 800 });
+    await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await openSong(page, "carol-of-the-bells");
+    await page.waitForTimeout(800);
+    const stickers = await page.evaluate(() => {
+      const el = document.querySelector("[data-stickers]");
+      if (!el) return null;
+      const data = JSON.parse(el.getAttribute("data-stickers") || "null");
+      const keys = (data?.keys || []).filter((k) => k.background && !String(k.label).includes("#"));
+      const lum = (hex) => {
+        const n = parseInt(String(hex).replace("#", ""), 16);
+        const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+        const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      };
+      const contrast = (a, b) => {
+        const L1 = lum(a), L2 = lum(b);
+        const hi = Math.max(L1, L2), lo = Math.min(L1, L2);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const rows = keys.map((k) => ({
+        label: k.label,
+        background: k.background,
+        textColor: k.textColor,
+        contrast: +contrast(k.textColor, k.background).toFixed(2),
+      }));
+      return rows;
+    });
+    const nearWhite = (hex) => {
+      const n = parseInt(String(hex).replace("#", ""), 16);
+      return ((n >> 16) & 255) > 230 && ((n >> 8) & 255) > 230 && (n & 255) > 230;
+    };
+    const ok = Array.isArray(stickers) && stickers.length > 0 && stickers.every((k) => !nearWhite(k.background) && k.contrast >= 4.5);
+    check("white-key sticker tiles are not near-white and letters contrast >= 4.5", ok, stickers && stickers.slice(0, 8));
+    await ctx.close();
+  }
+
 } catch (e) {
   check("test completed", false, String(e.stack || e));
 } finally {
