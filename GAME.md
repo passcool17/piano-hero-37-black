@@ -15,6 +15,8 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 ## Current State (2026-12-30)
 
+- QA PASS sous réserve on 5c4adfc. Open P2: single-hit smoke is faint on the tablet tier; accepted pending Pascal.
+
 - Separate public GitHub repo `passcool17/piano-hero-37-black`, published on GitHub Pages at `https://passcool17.github.io/piano-hero-37-black/`.
 - Pure `#000000` play screen; all weather, geolocation, and time-of-day sky code, UI, and network requests removed.
 - 3 rotating themes on each new song: **Gold & Ember** (_Or & Braise_), **Prism** (_Prisme_), **Cyan & Violet**, all maintaining strong LH vs RH contrast.
