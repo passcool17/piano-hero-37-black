@@ -435,7 +435,7 @@ try {
       n.spawnSpores = function (...args) {
         const before = new Set(n.particles);
         const result = sporesBefore.apply(n, args);
-        if (!selected && n.clock >= 4) {
+        if (!selected && n.clock >= 4 && smoke.length > 0) {
           selected = true;
           start = performance.now();
           spores = n.particles.filter((p) => p.kind === "spore" && !before.has(p));

@@ -553,12 +553,14 @@ interface Particle {
   ox?: number;
   oy?: number;
   born?: number;
+  smokeLane?: number;
+  smokeOpacity?: number;
   sprite?: PIXI.Sprite;
 }
 
 /** Soft radial glow sprite texture, drawn once offscreen (no per-frame shadowBlur). */
 function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
-  const size = kind === "bokeh" || kind === "smoke" ? 64 : 32;
+  const size = kind === "bokeh" ? 64 : 32;
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
@@ -1117,16 +1119,63 @@ export class FallingNotesRenderer {
     return count;
   }
 
+  private smokeLane(cx: number) {
+    return Math.round(cx);
+  }
+
+  /** Limit new smoke without removing existing puffs before their five-second life ends. */
+  private smokeCapacity(cx: number, wanted: number, burst = false) {
+    const tablet = this.qualityTier === "tablet";
+    const globalCap = tablet ? 12 : 32;
+    const laneCap = tablet ? 4 : 10;
+    const lane = this.smokeLane(cx);
+    let global = 0;
+    let local = 0;
+    for (const p of this.particles) {
+      if (p.kind !== "smoke" || p.life <= 0) continue;
+      global++;
+      if (p.smokeLane === lane) local++;
+    }
+    // Repeated hits add fewer puffs so smoke remains available for later notes.
+    const amount = burst && local > 0 ? Math.min(wanted, tablet ? 1 : 2) : wanted;
+    return Math.max(0, Math.min(amount, globalCap - global, laneCap - local));
+  }
+
+  /** New puffs are fainter where neighbouring smoke already overlaps. */
+  private smokeDensityFactor(x: number, y: number, size: number) {
+    let density = 0;
+    for (const p of this.particles) {
+      if (p.kind !== "smoke" || p.life <= 0) continue;
+      const radius = Math.max(1, (p.size + size) * 0.35);
+      const dx = (p.x - x) / radius;
+      const dy = (p.y - y) / radius;
+      const q = dx * dx + dy * dy;
+      if (q < 1) {
+        const weight = 1 - q;
+        const fade = Math.min(1, p.life / Math.max(p.decay * 60, 0.0001));
+        density += weight * (p.smokeOpacity ?? 1) * fade;
+      }
+    }
+    // Keep single bursts visible; only attenuate unusually dense overlaps.
+    return density <= 4 ? 1 : 4 / density;
+  }
+
   private spawnSmoke(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    const n = this.qualityTier === "tablet" ? 2 : 8 + Math.floor(Math.random() * 3);
+    const wanted = this.qualityTier === "tablet" ? 2 : 6 + Math.floor(Math.random() * 3);
+    const n = this.smokeCapacity(cx, wanted, true);
     for (let i = 0; i < n; i++) {
+      const x = cx + (Math.random() - 0.5) * noteW * 4.8;
+      const y = cy - 28 - Math.random() * 104;
+      const size = 108 + Math.random() * 116;
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 4.8,
-        y: cy - 28 - Math.random() * 104,
+        x,
+        y,
+        size,
+        smokeLane: this.smokeLane(cx),
+        smokeOpacity: this.smokeDensityFactor(x, y, size),
         vx: (Math.random() - 0.5) * 0.24,
         vy: -(0.08 + Math.random() * 0.16),
-        size: 108 + Math.random() * 116,
         life: 1,
         decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
@@ -1214,14 +1263,24 @@ export class FallingNotesRenderer {
     if (this.lingeringCount() >= this.lingeringCap() * 0.85) return;
     const smoke = Math.random() < 0.22;
     const extra = smoke || this.qualityTier === "tablet" ? 0 : 1 + Math.floor(Math.random() * 3);
-    const count = smoke ? 1 : 1 + extra;
+    const count = smoke
+      ? this.qualityTier === "tablet"
+        ? 0
+        : this.smokeCapacity(cx, 1)
+      : 1 + extra;
     for (let i = 0; i < count; i++) {
+      const x = cx + (Math.random() - 0.5) * noteW * (smoke ? 2.8 : 1.4);
+      const y = cy - Math.random() * (smoke ? 20 : 10);
+      const size = smoke ? 72 + Math.random() * 56 : 3.2 + Math.random() * 2.8;
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * (smoke ? 2.8 : 1.4),
-        y: cy - Math.random() * (smoke ? 20 : 10),
+        x,
+        y,
+        size,
+        ...(smoke
+          ? { smokeLane: this.smokeLane(cx), smokeOpacity: this.smokeDensityFactor(x, y, size) }
+          : {}),
         vx: (Math.random() - 0.5) * (smoke ? 0.2 : 0.15),
         vy: -((smoke ? 6 : 2.5) + Math.random() * (smoke ? 12 : 3)) / 60,
-        size: smoke ? 72 + Math.random() * 56 : 3.2 + Math.random() * 2.8,
         life: 1,
         decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
@@ -1660,7 +1719,12 @@ export class FallingNotesRenderer {
             ? Math.min(1, Math.max(0, l / (p.decay * 60)))
             : l * l * (3 - 2 * l);
         sp.alpha =
-          Math.min(1, fade * (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.21 : 1.35)) * flick;
+          Math.min(
+            1,
+            fade *
+              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.105 * (p.smokeOpacity ?? 1) : 1.35)
+          ) * flick;
+        if (p.kind === "smoke") sp.visible = sp.alpha >= 0.01;
         const d =
           p.kind === "smoke"
             ? p.size * (0.75 + (1 - l) * 0.9)

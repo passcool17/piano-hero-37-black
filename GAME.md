@@ -97,3 +97,9 @@ Compared with 0cb3d8e, spores rise at half the speed and spread 50% farther side
 ## Wider, softer smoke (2026-12-30)
 
 Compared with 0192cea, smoke puffs, their initial offsets and their velocities are twice as large horizontally and vertically. Smoke sprite alpha is halved from 0.42 to 0.21 and the texture gradient is softer. High quality emits 8–10 puffs per burst; tablet still emits 2. Lifetime and spores are unchanged.
+
+## Smoke accumulation limit (2026-12-30)
+
+Smoke sprite alpha is 0.105 in every tier, with normal blending. Live smoke is capped at 32 puffs globally and 10 per lane on high quality, and 12 globally and 4 per lane on tablet. Repeated hits add fewer puffs; subsequent bursts add 2 on high and 1 on tablet. New puffs become fainter when local density exceeds 4. Existing puffs keep their full lifetime. Run: node tests/verify-dense-smoke.mjs <url> "" all
+Initial bursts emit 6–8 puffs on high quality and 2 on tablet. Smoke uses a 32 × 32 texture, and smoke sprites with alpha below 0.01 are not drawn.
+On tablet, held-note trickles emit only spores; smoke comes from the initial and final bursts.
