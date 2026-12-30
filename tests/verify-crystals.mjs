@@ -316,6 +316,78 @@ try {
     await ctx.close();
   }
 
+  // Track one hit after other notes have already filled the stage, during normal playback.
+  {
+    const { ctx, page } = await open({ width: 1340, height: 800 });
+    await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
+    await openSong(page, "carol-of-the-bells");
+    const ok = page.locator('[data-testid="pss-recommend-ok"]');
+    if (await ok.count()) { await ok.click({ force: true }).catch(() => {}); await ok.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); }
+    const pending = page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const ready = performance.now();
+      while (!window.__notes && performance.now() - ready < 10000) await wait(30);
+      const n = window.__notes;
+      if (!n) return null;
+      let spores = [], smoke = [], start = 0, selected = false;
+      const smokeBefore = n.spawnSmoke;
+      const sporesBefore = n.spawnSpores;
+      n.spawnSmoke = function (...args) {
+        const before = new Set(n.particles);
+        const result = smokeBefore.apply(n, args);
+        if (!selected && n.clock >= 4) {
+          smoke = n.particles.filter((p) => p.kind === "smoke" && !before.has(p));
+        }
+        return result;
+      };
+      n.spawnSpores = function (...args) {
+        const before = new Set(n.particles);
+        const result = sporesBefore.apply(n, args);
+        if (!selected && n.clock >= 4) {
+          selected = true;
+          start = performance.now();
+          spores = n.particles.filter((p) => p.kind === "spore" && !before.has(p));
+        }
+        return result;
+      };
+      const t0 = performance.now();
+      while (!selected && performance.now() - t0 < 20000) await wait(30);
+      n.spawnSpores = sporesBefore;
+      n.spawnSmoke = smokeBefore;
+      if (!selected) return null;
+      const initial = { spores: spores.length, smoke: smoke.length };
+      await wait(Math.max(0, start + 4800 - performance.now()));
+      const current = new Set(n.particles);
+      const alive = spores.filter((p) => current.has(p) && p.sprite?.visible && p.sprite.alpha > 0).length;
+      const smokeAlive = smoke.filter((p) => current.has(p) && p.sprite?.visible && p.sprite.alpha > 0).length;
+      const elapsed = +((performance.now() - start) / 1000).toFixed(2);
+      await wait(Math.max(0, start + 5800 - performance.now()));
+      const end = new Set(n.particles);
+      return {
+        tier: n.qualityTier,
+        initial,
+        elapsed,
+        alive,
+        smokeAlive,
+        afterEnd: spores.filter((p) => end.has(p)).length + smoke.filter((p) => end.has(p)).length,
+        total: n.particles.length,
+        cap: n.crystalDebug().particleCap,
+      };
+    });
+    const demo = page.locator("button", { hasText: /^Démo$|^Demo$/ }).first();
+    if (await demo.isVisible().catch(() => false)) await demo.click({ force: true });
+    const life = await pending;
+    check(
+      "spores and smoke from one hit remain visible at t+4.8 s and end by t+5.8 s",
+      !!life && life.initial.spores > 0 && life.alive > 0 && life.smokeAlive > 0 && life.afterEnd === 0 && life.total <= life.cap,
+      life,
+    );
+    await ctx.close();
+  }
+
 } catch (e) {
   check("test completed", false, String(e.stack || e));
 } finally {

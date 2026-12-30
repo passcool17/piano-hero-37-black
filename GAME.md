@@ -62,11 +62,11 @@ Per-song moods are in `frontend/src/utils/pssRecommendations.ts` for all 49 buil
 
 ## Gemstone notes (2026-12-30)
 
-Pascal asked for notes shaped like illuminated gemstones, bursting into smoke and spore-like particles that stay suspended. Falling notes are pre-rendered pointed hexagonal gems (faceted walls, bright rim, inner glow, rim twinkle), cached by colour and variant. Length still follows duration and the gem stays aligned to its key. LH/RH theme colours stay distinct.
+Pascal asked for notes shaped like illuminated gemstones, bursting into smoke and spore-like particles that stay suspended. Falling notes are pre-rendered emerald-cut gems (chamfered corners, stepped facets, flat central table, bright rim, inner glow), cached by colour and variant. Length still follows duration and the gem stays aligned to its key. LH/RH theme colours stay distinct.
 
-On a played hit, or in Démo, the gem stays while it sounds and is clipped into the keyboard line. A small spore and smoke trickle continues while it is held. The burst into a smoke puff and fine spores happens at the end of the note. Spores rise slowly, drift a little, and fade over about 2–4 seconds. If the key is released early in play mode, the remaining gem dims to alpha 0.28 and does not burst. Missed notes fade to alpha 0.28. Reduced motion: no spores or smoke, static gems.
+On a played hit, or in Démo, the gem stays while it sounds and is clipped into the keyboard line. A small spore and smoke trickle continues while it is held. A smoke puff and swirling spores appear at impact and again at the end of the note. Both last 4.8–5.5 seconds of real time and fade during their final second. If the key is released early in play mode, the remaining gem dims to alpha 0.28 and does not burst. Missed notes fade to alpha 0.28. Reduced motion: no spores or smoke, static gems.
 
-Particle cap for lingering effects is 120, scaled down when frames are slow.
+Particle cap is 2000 on high quality and 520 on the tablet tier.
 
 The PSS-A50 output match accepts the keyboard name “Digital Keyboard” (input often “Digital Keyboard MIDI 1”), not only “PSS-A50”. The long Program Change note is behind **Détails**.
 
@@ -87,3 +87,9 @@ Pascal asked for smoke and a mushroom-spore cloud that hangs about 5 seconds, th
 Targets are tablet landscape (~1340x800) and desktop, not phone. Quality tier: high, or tablet when the smoothed frame time stays above 20 ms. Tablet uses fewer spores and smoke sprites.
 
 White-key note tiles use the key grey #808b98. Letters stay coloured but are darkened, because lightening cannot reach 4.5:1 on that grey (white itself is about 3.5:1).
+
+## Five-second smoke and spores (2026-12-30)
+
+Smoke and spores age and move according to real elapsed time. In dense passages, new bursts emit fewer particles so existing smoke and spores keep their full lifetime. If the cap is exceeded, short-lived sparks and fragments are removed first; any further thinning is spread across old and new clouds. tests/verify-crystals.mjs tracks one hit after four seconds of playback and checks that its spores and smoke remain visible at 4.8 seconds and are gone by 5.8 seconds.
+
+Compared with 0cb3d8e, spores rise at half the speed and spread 50% farther sideways, while retaining their swirl.

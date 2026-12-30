@@ -552,6 +552,7 @@ interface Particle {
   curl: number;
   ox?: number;
   oy?: number;
+  born?: number;
   sprite?: PIXI.Sprite;
 }
 
@@ -654,6 +655,8 @@ export class FallingNotesRenderer {
   public sporeSpawned = 0;
   public shatterCount = 0;
   private clock = 0;
+  private particleLastTime = 0;
+  private particleBurstTimes: number[] = [];
   private heldInput = new Set<number>();
   private onInputOn = (e: { midi: number }) => {
     this.heldInput.add(e.midi);
@@ -678,7 +681,7 @@ export class FallingNotesRenderer {
     const now = performance.now();
     const dt = this.frameLast ? now - this.frameLast : 0;
     this.frameLast = now;
-    if (dt > 0 && dt < 200) {
+    if (dt > 0 && dt <= 2000) {
       this.ewmaFrameMs = this.ewmaFrameMs * 0.9 + dt * 0.1;
       // Desktop budget: only thin particles when frames are clearly slow.
       this.particleScale = this.ewmaFrameMs > 34 ? 0.55 : this.ewmaFrameMs > 24 ? 0.8 : 1;
@@ -1026,7 +1029,7 @@ export class FallingNotesRenderer {
 
   /** Short-lived gem fragments that fade as the stone turns into smoke. */
   private spawnFragments(cx: number, cy: number, noteW: number, color: number) {
-    const n = 7;
+    const n = this.qualityTier === "tablet" ? 3 : 7;
     for (let i = 0; i < n; i++) {
       const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
       const spd = 0.25 + Math.random() * 0.55;
@@ -1047,20 +1050,37 @@ export class FallingNotesRenderer {
     }
   }
 
-  /** Fine glowing spores that drift slowly and hang for about 2-4 seconds. */
+  /** Fine glowing spores that swirl and hang for about 5 seconds. */
   private spawnSpores(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    // 60-120 fine spores. Keep at least 60 even if frames are slow.
+    // 60-120 fine spores on high quality; fewer, equally long-lived spores on tablet.
     const tablet = this.qualityTier === "tablet";
     const wanted = tablet
-      ? 42 + Math.floor(Math.random() * 10)
-      : 60 + Math.floor(Math.random() * 61);
-    const n = Math.max(42, Math.round(wanted * Math.max(this.particleScale, tablet ? 0.9 : 1)));
+      ? 18 + Math.floor(Math.random() * 5)
+      : Math.max(42, Math.round((60 + Math.floor(Math.random() * 61)) * this.particleScale));
+    // Share the budget between recent bursts instead of shortening particle life.
+    const now = performance.now();
+    this.particleBurstTimes = this.particleBurstTimes.filter((t) => now - t < 5500);
+    this.particleBurstTimes.push(now);
+    const count = this.particleBurstTimes.length;
+    const span = now - this.particleBurstTimes[0];
+    const recent = this.particleBurstTimes.filter((t) => now - t < 2750).length;
+    const expected =
+      span >= 2750
+        ? Math.max(count, recent * 2)
+        : span >= 1000
+          ? Math.max(count, (count * 5500) / Math.max(span + 250, 1500))
+          : count;
+    const smokePerBurst = tablet ? 2.5 : 8;
+    const budget = this.lingeringCap() * 0.88;
+    let n = Math.min(wanted, Math.max(8, Math.floor(budget / expected - smokePerBurst)));
+    const pressure = this.lingeringCount() / this.lingeringCap();
+    if (pressure > 0.9) n = Math.min(n, Math.max(8, Math.floor(n / 2)));
     const lit = mixColor(color, 0xffffff, 0.4);
     for (let i = 0; i < n; i++) {
-      const seconds = 5.1 + Math.random() * 1.1;
-      const rise = (86 + Math.random() * 42) / 60; // slow float, farther travel than the old puff
-      const spread = Math.max(noteW, 18) * (1.1 + Math.random() * 2.4);
+      const seconds = 4.9 + Math.random() * 0.6;
+      const rise = (43 + Math.random() * 21) / 60; // half the previous upward speed
+      const spread = Math.max(noteW, 18) * (1.1 + Math.random() * 2.4) * 1.5;
       const x = cx + (Math.random() - 0.5) * spread;
       const y = cy - 10 - Math.random() * 78;
       this.particles.push({
@@ -1068,7 +1088,7 @@ export class FallingNotesRenderer {
         y,
         ox: x,
         oy: y,
-        vx: (Math.random() - 0.5) * 1.15,
+        vx: (Math.random() - 0.5) * 1.725,
         vy: -rise,
         size: 3.2 + Math.random() * 2.6,
         life: 1,
@@ -1076,6 +1096,7 @@ export class FallingNotesRenderer {
         gravity: 0,
         color: Math.random() < 0.35 ? 0xffffff : lit,
         kind: "spore",
+        born: performance.now(),
         phase: Math.random() * 6.28,
         curl: 1.1 + Math.random() * 1.1,
       });
@@ -1085,19 +1106,19 @@ export class FallingNotesRenderer {
   }
 
   private lingeringCap() {
-    const base = this.qualityTier === "tablet" ? 700 : 2200;
-    return Math.max(
-      this.qualityTier === "tablet" ? 520 : 1400,
-      Math.round(base * this.particleScale)
-    );
+    // Keep each tier's budget stable for the full five seconds.
+    return this.qualityTier === "tablet" ? 520 : 2000;
+  }
+
+  private lingeringCount() {
+    let count = 0;
+    for (const p of this.particles) if (p.kind === "spore" || p.kind === "smoke") count++;
+    return count;
   }
 
   private spawnSmoke(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    const n =
-      this.qualityTier === "tablet"
-        ? 3 + Math.floor(Math.random() * 2)
-        : 7 + Math.floor(Math.random() * 3);
+    const n = this.qualityTier === "tablet" ? 2 : 7 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) {
       this.particles.push({
         x: cx + (Math.random() - 0.5) * noteW * 2.4,
@@ -1106,10 +1127,11 @@ export class FallingNotesRenderer {
         vy: -(0.04 + Math.random() * 0.08),
         size: 54 + Math.random() * 58,
         life: 1,
-        decay: 1 / ((5.0 + Math.random() * 0.8) * 60),
+        decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
         color: mixColor(color, 0xffffff, 0.35),
         kind: "smoke",
+        born: performance.now(),
         phase: Math.random() * 6.28,
         curl: 0.18 + Math.random() * 0.16,
       });
@@ -1155,9 +1177,24 @@ export class FallingNotesRenderer {
       if (removed.length < drop && (p.kind === "spark" || p.kind === "ember")) removed.push(p);
       else keep.push(p);
     }
-    // Drop the newest lingering particles first so a hit cloud can stay about 5 s.
-    while (removed.length < drop && keep.length) removed.push(keep.pop()!);
-    this.particles = keep;
+    // Thin evenly across old and new clouds so later hits still show an effect.
+    const need = Math.min(drop - removed.length, keep.length);
+    if (need > 0) {
+      const survivors: Particle[] = [];
+      let taken = 0;
+      for (let i = 0; i < keep.length; i++) {
+        const target = Math.floor(((i + 1) * need) / keep.length);
+        if (target > taken) {
+          removed.push(keep[i]);
+          taken++;
+        } else {
+          survivors.push(keep[i]);
+        }
+      }
+      this.particles = survivors;
+    } else {
+      this.particles = keep;
+    }
     const excess = removed;
     for (const p of excess) {
       if (p.sprite) {
@@ -1171,22 +1208,25 @@ export class FallingNotesRenderer {
   /** Small continuous spore/smoke trickle while a hit gem is held at the keys. */
   private trickleHold(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    if (Math.random() > 0.18 * Math.max(this.particleScale, 0.7)) return;
+    const rate = this.qualityTier === "tablet" ? 0.04 : 0.16;
+    if (Math.random() > rate) return;
+    if (this.lingeringCount() >= this.lingeringCap() * 0.85) return;
     const smoke = Math.random() < 0.22;
-    const extra = smoke ? 0 : 1 + Math.floor(Math.random() * 3);
+    const extra = smoke || this.qualityTier === "tablet" ? 0 : 1 + Math.floor(Math.random() * 3);
     const count = smoke ? 1 : 1 + extra;
     for (let i = 0; i < count; i++) {
       this.particles.push({
         x: cx + (Math.random() - 0.5) * noteW * 1.4,
         y: cy - Math.random() * 10,
-        vx: (Math.random() - 0.5) * 0.1,
-        vy: -((smoke ? 3 : 5) + Math.random() * 6) / 60,
+        vx: (Math.random() - 0.5) * (smoke ? 0.1 : 0.15),
+        vy: -((smoke ? 3 : 2.5) + Math.random() * (smoke ? 6 : 3)) / 60,
         size: smoke ? 36 + Math.random() * 28 : 3.2 + Math.random() * 2.8,
         life: 1,
-        decay: 1 / ((smoke ? 4.6 : 5.2) * 60),
+        decay: 1 / ((4.8 + Math.random() * 0.7) * 60),
         gravity: 0,
         color: smoke ? mixColor(color, 0xffffff, 0.3) : mixColor(color, 0xffffff, 0.55),
         kind: smoke ? "smoke" : "spore",
+        born: performance.now(),
         phase: Math.random() * 6.28,
         curl: 0.2,
       });
@@ -1201,6 +1241,7 @@ export class FallingNotesRenderer {
     if (this.reduceMotion) return;
     // A few faint dust specks per gem, not a stream every frame.
     if (Math.random() > 0.08 * this.particleScale) return;
+    if (this.particles.length >= this.lingeringCap() * 0.9) return;
     const count = Math.random() < 0.35 ? 2 : 1;
     for (let i = 0; i < count; i++) {
       this.particles.push({
@@ -1552,21 +1593,33 @@ export class FallingNotesRenderer {
     }
 
     // ── Particles (additive glow sprites) ──────────────────────────────────
+    // Pixi caps its delta at 100 ms, and playback ticks can differ from Pixi frames.
+    // Lingering effects use real elapsed time so they still last about 5 s.
+    const particleNow = performance.now();
+    const elapsedFrames =
+      this.particleLastTime > 0 ? Math.max(0, (particleNow - this.particleLastTime) * 0.06) : dt;
+    this.particleLastTime = particleNow;
     if (this.particles.length > 0 || this.particleLayer.children.length > 0) {
       this.particles = this.particles.filter((p) => {
-        p.phase += 0.08 * dt;
+        const lingering = p.kind === "spore" || p.kind === "smoke";
+        if (lingering && p.born === undefined) p.born = particleNow;
+        const pdt = lingering
+          ? Math.min(elapsedFrames, Math.max(0, (particleNow - (p.born ?? particleNow)) * 0.06))
+          : dt;
+        p.phase += 0.08 * pdt;
         if (p.kind === "spore") {
-          // Swirling turbulent drift: curl sideways and vertically.
+          // Wider sideways swirl and slower upward drift.
           p.x +=
-            (p.vx + Math.sin(p.phase) * p.curl + Math.sin(p.phase * 0.37) * p.curl * 0.45) * dt;
-          p.y += (p.vy + Math.cos(p.phase * 0.73) * p.curl * 0.55) * dt;
+            (p.vx + (Math.sin(p.phase) + Math.sin(p.phase * 0.37) * 0.45) * p.curl * 1.5) * pdt;
+          p.y += (p.vy + Math.cos(p.phase * 0.73) * p.curl * 0.275) * pdt;
         } else {
-          p.x += (p.vx + Math.sin(p.phase) * p.curl) * dt;
-          p.y += p.vy * dt;
+          p.x += (p.vx + Math.sin(p.phase) * p.curl) * pdt;
+          p.y += p.vy * pdt;
         }
-        p.vy += p.gravity * dt;
-        p.vx *= 1 - 0.01 * dt;
-        p.life -= p.decay * dt;
+        p.vy += p.gravity * pdt;
+        p.vx *= Math.max(0, 1 - 0.01 * pdt);
+        if (lingering) p.life = 1 - (particleNow - (p.born ?? particleNow)) * 0.06 * p.decay;
+        else p.life -= p.decay * dt;
         if (p.life <= 0) {
           if (p.sprite) {
             p.sprite.visible = false;
@@ -1600,13 +1653,13 @@ export class FallingNotesRenderer {
           p.kind === "spark" || p.kind === "spore"
             ? 0.72 + 0.28 * Math.sin(p.phase * (p.kind === "spore" ? 2.4 : 3.1))
             : 1;
-        const sporeHold = p.kind === "spore" ? Math.min(1, l / 0.28) : l * l * (3 - 2 * l);
+        // Spores and smoke stay fully visible, then fade during their last second.
+        const fade =
+          p.kind === "spore" || p.kind === "smoke"
+            ? Math.min(1, Math.max(0, l / (p.decay * 60)))
+            : l * l * (3 - 2 * l);
         sp.alpha =
-          Math.min(
-            1,
-            (p.kind === "spore" ? sporeHold : l * l * (3 - 2 * l)) *
-              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.42 : 1.35)
-          ) * flick;
+          Math.min(1, fade * (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.42 : 1.35)) * flick;
         const d =
           p.kind === "smoke"
             ? p.size * (0.75 + (1 - l) * 0.9)
@@ -1841,6 +1894,8 @@ export class FallingNotesRenderer {
   }
 
   private clearParticles() {
+    this.particleLastTime = 0;
+    this.particleBurstTimes = [];
     for (const p of this.particles) {
       if (p.sprite) {
         p.sprite.visible = false;

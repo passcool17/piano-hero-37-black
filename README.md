@@ -8,8 +8,8 @@
 
 - **Pure `#000000` black stage:** all weather, geolocation, and time-of-day sky code paths, settings, and network requests are removed completely.
 - **Luminous crystal aesthetics** (visually inspired by [Kassia](https://www.youtube.com/@Kassiapiano/videos)):
-  - Falling notes rendered as pointed hexagonal gemstones: faceted walls, bright rim, inner glow, a twinkle on the rim, and a crisp letter. While a hit note sounds, the gem is eaten by the keyboard line instead of vanishing at onset, with a small spore trickle. At the end of the note it bursts into a soft smoke puff and glowing spores that drift slowly and hang for about 2–4 seconds. An early release dims the remaining gem and skips the burst. Missed notes fade dim.
-  - Glowing horizontal light rail above the keys with radial impact blooms, rising hot sparks, and lit pressed keys.
+  - Falling notes rendered as emerald-cut gemstones: rectangular bodies with chamfered corners, stepped facets, a flat central table, inner glow, and a crisp letter. Long notes keep the same corner size. At impact and at the end of the note, a played note releases a soft smoke puff and swirling glowing spores. Both last 4.8–5.5 seconds and fade during their final second. While a hit note sounds, the gem is eaten by the keyboard line instead of vanishing at onset, with a small spore trickle. The automatic tablet tier emits fewer particles and keeps the same lifetime. An early release dims the remaining gem and skips the burst. Missed notes fade dim.
+  - Glowing horizontal light rail above the keys with smoke puffs and spores on impact, and lit pressed keys.
 - **3 rotating themes** (automatic rotation on every new song, shown in a subtle HUD badge), each preserving clear **left-hand vs right-hand** colour separation:
   1. **Gold & Ember** (_Or & Braise_) — Right hand luminous gold (`#ffd452`), left hand crimson ember (`#ff4f3d`).
   2. **Prism** (_Prisme_) — Right hand electric magenta-rose (`#ff5cd6`), left hand emerald-mint (`#2df29e`), multi-colour prismatic rail.
