@@ -62,9 +62,9 @@ Per-song moods are in `frontend/src/utils/pssRecommendations.ts` for all 49 buil
 
 ## Gemstone notes (2026-12-30)
 
-Pascal asked for notes shaped like illuminated gemstones, bursting into smoke and spore-like particles that stay suspended. Falling notes are pre-rendered cut gems (chamfered corners, lit edges, inner facets), cached by colour and variant. Length still follows duration and the gem stays aligned to its key. LH/RH theme colours stay distinct.
+Pascal asked for notes shaped like illuminated gemstones, bursting into smoke and spore-like particles that stay suspended. Falling notes are pre-rendered pointed hexagonal gems (faceted walls, bright rim, inner glow, rim twinkle), cached by colour and variant. Length still follows duration and the gem stays aligned to its key. LH/RH theme colours stay distinct.
 
-On a played hit, or in Démo, the gem disappears into a smoke puff and fine spores that rise slowly, drift a little, and fade over about 2–4 seconds. Missed notes fade to alpha 0.28. Reduced motion: no spores or smoke, static gems.
+On a played hit, or in Démo, the gem stays while it sounds and is clipped into the keyboard line. A small spore and smoke trickle continues while it is held. The burst into a smoke puff and fine spores happens at the end of the note. Spores rise slowly, drift a little, and fade over about 2–4 seconds. If the key is released early in play mode, the remaining gem dims to alpha 0.28 and does not burst. Missed notes fade to alpha 0.28. Reduced motion: no spores or smoke, static gems.
 
 Particle cap for lingering effects is 120, scaled down when frames are slow.
 

@@ -8,7 +8,7 @@
 
 - **Pure `#000000` black stage:** all weather, geolocation, and time-of-day sky code paths, settings, and network requests are removed completely.
 - **Luminous crystal aesthetics** (visually inspired by [Kassia](https://www.youtube.com/@Kassiapiano/videos)):
-  - Falling notes rendered as cut gemstones: chamfered corners, lit walls, inner facets, and a crisp letter. On a played hit the gem breaks into a soft smoke puff and fine glowing spores that drift slowly and hang for about 2–4 seconds. Missed notes fade dim.
+  - Falling notes rendered as pointed hexagonal gemstones: faceted walls, bright rim, inner glow, a twinkle on the rim, and a crisp letter. While a hit note sounds, the gem is eaten by the keyboard line instead of vanishing at onset, with a small spore trickle. At the end of the note it bursts into a soft smoke puff and glowing spores that drift slowly and hang for about 2–4 seconds. An early release dims the remaining gem and skips the burst. Missed notes fade dim.
   - Glowing horizontal light rail above the keys with radial impact blooms, rising hot sparks, and lit pressed keys.
 - **3 rotating themes** (automatic rotation on every new song, shown in a subtle HUD badge), each preserving clear **left-hand vs right-hand** colour separation:
   1. **Gold & Ember** (_Or & Braise_) — Right hand luminous gold (`#ffd452`), left hand crimson ember (`#ff4f3d`).

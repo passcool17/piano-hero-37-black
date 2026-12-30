@@ -1,7 +1,7 @@
 /** Pre-rendered cut-gemstone textures for Piano Hero 37 Black falling notes. */
 
-export const CRYSTAL_TEX_W = 72;
-export const CRYSTAL_TEX_H = 144;
+export const CRYSTAL_TEX_W = 96;
+export const CRYSTAL_TEX_H = 192;
 
 const cache = new Map<string, HTMLCanvasElement>();
 
@@ -19,33 +19,41 @@ function mix(color: number, toward: number, t: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-function facet(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, fill: string) {
+type Pt = [number, number];
+
+/** Pointed hexagonal outline: sharp tips at top and bottom, straight side walls. */
+export function gemOutline(w: number, h: number, variant: number, inset = 3): Pt[] {
+  const v = ((variant % 3) + 3) % 3;
+  const shoulder = v === 0 ? 0.2 : v === 1 ? 0.26 : 0.16;
+  const tipShift = v === 2 ? -4 : v === 1 ? 3 : 0;
+  return [
+    [w / 2 + tipShift, inset],
+    [w - inset, inset + h * shoulder],
+    [w - inset, h - inset - h * shoulder],
+    [w / 2 - tipShift * 0.5, h - inset],
+    [inset, h - inset - h * shoulder],
+    [inset, inset + h * shoulder],
+  ];
+}
+
+function path(ctx: CanvasRenderingContext2D, pts: Pt[]) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.closePath();
+}
+
+function facet(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string) {
+  path(ctx, pts);
   ctx.fillStyle = fill;
   ctx.fill();
 }
 
-function gemPath(ctx: CanvasRenderingContext2D, w: number, h: number, cut: number, inset: number) {
-  const x = inset;
-  const y = inset;
-  const r = w - inset;
-  const b = h - inset;
-  ctx.beginPath();
-  ctx.moveTo(x + cut, y);
-  ctx.lineTo(r - cut, y);
-  ctx.lineTo(r, y + cut);
-  ctx.lineTo(r, b - cut);
-  ctx.lineTo(r - cut, b);
-  ctx.lineTo(x + cut, b);
-  ctx.lineTo(x, b - cut);
-  ctx.lineTo(x, y + cut);
-  ctx.closePath();
-}
-
-/** Draw one cut gemstone: chamfered corners, lit walls, inner facets. variant changes the cut. */
+/**
+ * Cut gemstone with pointed ends, 5 facet planes of distinct brightness,
+ * translucent body, bright rim, inner glow core and a white specular streak.
+ * Drawn once per colour+variant and cached.
+ */
 export function crystalCanvas(color: number, variant: number): HTMLCanvasElement {
   const key = color.toString(16) + ":" + variant;
   const hit = cache.get(key);
@@ -58,149 +66,132 @@ export function crystalCanvas(color: number, variant: number): HTMLCanvasElement
   c.height = h;
   const ctx = c.getContext("2d")!;
   const v = ((variant % 3) + 3) % 3;
-  const cut = v === 0 ? 12 : v === 1 ? 16 : 9;
-  const inset = 2;
-  const tilt = v === 2 ? -3 : v === 1 ? 4 : 0;
+  const outer = gemOutline(w, h, v, 3);
+  const [top, ur, lr, bot, ll, ul] = outer;
+  const cx = w / 2;
+  const cy = h / 2;
+
+  // Soft outer halo, gem-shaped, so the stone looks luminous without a rectangular glow.
+  ctx.save();
+  ctx.shadowColor = hex(mix(color, 0xffffff, 0.35), 0.9);
+  ctx.shadowBlur = 7;
+  path(ctx, outer);
+  ctx.fillStyle = hex(color, 0.55);
+  ctx.fill();
+  ctx.restore();
 
   ctx.save();
-  gemPath(ctx, w, h, cut, inset);
+  path(ctx, outer);
   ctx.clip();
 
-  const body = ctx.createLinearGradient(0, 0, w, h);
-  body.addColorStop(0, hex(mix(color, 0xffffff, 0.42), 0.95));
-  body.addColorStop(0.38, hex(mix(color, 0xffffff, 0.08), 0.9));
-  body.addColorStop(1, hex(mix(color, 0x000000, 0.12), 0.92));
-  ctx.fillStyle = body;
+  // Translucent body.
+  ctx.fillStyle = hex(color, 0.55);
   ctx.fillRect(0, 0, w, h);
 
-  // Inner glow behind the letter, kept soft so the letter stays crisp.
-  const glow = ctx.createRadialGradient(w * 0.5, h * 0.48, 2, w * 0.5, h * 0.5, w * 0.55);
-  glow.addColorStop(0, hex(mix(color, 0xffffff, 0.55), 0.55));
+  // Inner table, inset, splits the stone into a crown, a pavilion and side walls.
+  const ix = 15;
+  const table: Pt[] = [
+    [cx, h * 0.2],
+    [w - ix, h * 0.32],
+    [w - ix, h * 0.68],
+    [cx, h * 0.8],
+    [ix, h * 0.68],
+    [ix, h * 0.32],
+  ];
+  const [tTop, tUR, tLR, tBot, tLL, tUL] = table;
+
+  // 1. Left wall: dark.
+  facet(ctx, [ul, ll, tLL, tUL], hex(mix(color, 0x000000, 0.45), 0.78));
+  // 2. Right wall: bright lit band.
+  facet(ctx, [ur, lr, tLR, tUR], hex(mix(color, 0xffffff, 0.62), 0.92));
+  // 3. Crown (top): medium-bright, split left/right.
+  facet(ctx, [top, ul, tUL, tTop], hex(mix(color, 0xffffff, 0.25), 0.7));
+  facet(ctx, [top, ur, tUR, tTop], hex(mix(color, 0xffffff, 0.8), 0.85));
+  // 4. Pavilion (bottom).
+  facet(ctx, [bot, ll, tLL, tBot], hex(mix(color, 0x000000, 0.25), 0.72));
+  facet(ctx, [bot, lr, tLR, tBot], hex(mix(color, 0xffffff, 0.4), 0.78));
+  // 5. Table: translucent, slightly deeper so facets read around it.
+  facet(ctx, table, hex(mix(color, 0x000000, v === 1 ? 0.2 : 0.08), 0.5));
+
+  // Inner glow core behind the letter.
+  const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, w * 0.42);
+  glow.addColorStop(0, hex(mix(color, 0xffffff, 0.75), 0.85));
+  glow.addColorStop(0.55, hex(mix(color, 0xffffff, 0.3), 0.45));
   glow.addColorStop(1, hex(color, 0));
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  // Crown facets around the walls.
-  facet(
-    ctx,
-    [
-      [inset + cut, inset],
-      [w - inset - cut, inset],
-      [w - inset - cut - 6, inset + 18],
-      [inset + cut + 6, inset + 16 + tilt],
-    ],
-    hex(mix(color, 0xffffff, 0.78), 0.72)
-  );
-  facet(
-    ctx,
-    [
-      [inset, inset + cut],
-      [inset + cut, inset],
-      [inset + cut + 7, inset + 18],
-      [inset + 8, inset + cut + 16],
-    ],
-    hex(mix(color, 0xffffff, 0.35), 0.55)
-  );
-  facet(
-    ctx,
-    [
-      [w - inset, inset + cut],
-      [w - inset - cut, inset],
-      [w - inset - cut - 6, inset + 16],
-      [w - inset - 7, inset + cut + 18],
-    ],
-    hex(0xffffff, 0.62)
-  );
-
-  // Side walls catching light.
-  facet(
-    ctx,
-    [
-      [inset, inset + cut],
-      [inset + 11, inset + cut + 8 + tilt],
-      [inset + 10, h - inset - cut - 8],
-      [inset, h - inset - cut],
-    ],
-    hex(mix(color, 0x000000, 0.22), 0.45)
-  );
-  facet(
-    ctx,
-    [
-      [w - inset, inset + cut],
-      [w - inset - 10, inset + cut + 6 - tilt],
-      [w - inset - 9, h - inset - cut - 6],
-      [w - inset, h - inset - cut],
-    ],
-    hex(mix(color, 0xffffff, 0.62), 0.62)
-  );
-
-  // Pavilion facets at the foot.
-  facet(
-    ctx,
-    [
-      [inset + cut, h - inset],
-      [w - inset - cut, h - inset],
-      [w - inset - cut - 5, h - inset - 18],
-      [inset + cut + 6, h - inset - 16 - tilt],
-    ],
-    hex(mix(color, 0xffffff, 0.32), 0.5)
-  );
-  facet(
-    ctx,
-    [
-      [inset, h - inset - cut],
-      [inset + cut, h - inset],
-      [inset + cut + 8, h - inset - 16],
-      [inset + 8, h - inset - cut - 10],
-    ],
-    hex(mix(color, 0x000000, 0.1), 0.4)
-  );
-  facet(
-    ctx,
-    [
-      [w - inset, h - inset - cut],
-      [w - inset - cut, h - inset],
-      [w - inset - cut - 7, h - inset - 15],
-      [w - inset - 6, h - inset - cut - 12],
-    ],
-    hex(mix(color, 0xffffff, 0.5), 0.55)
-  );
-
-  // Diagonal inner facets, away from the centre letter.
-  facet(
-    ctx,
-    [
-      [inset + 6, h * 0.28],
-      [w * 0.42, inset + 20],
-      [w * 0.55, inset + 30],
-      [inset + 8, h * 0.42],
-    ],
-    hex(0xffffff, 0.22)
-  );
-  facet(
-    ctx,
-    [
-      [w - inset - 7, h * 0.55],
-      [w * 0.58, h * 0.68],
-      [w * 0.46, h * 0.78],
-      [w - inset - 8, h * 0.66],
-    ],
-    hex(mix(color, 0x000000, 0.18), 0.28)
-  );
-
+  // White specular streak across the upper-right crown.
+  ctx.save();
+  ctx.translate(cx + 8, h * 0.2);
+  ctx.rotate(-0.9 + v * 0.15);
+  const streak = ctx.createLinearGradient(0, -3, 0, 3);
+  streak.addColorStop(0, "rgba(255,255,255,0)");
+  streak.addColorStop(0.5, "rgba(255,255,255,0.95)");
+  streak.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = streak;
+  ctx.fillRect(-16, -2.2, 34, 4.4);
   ctx.restore();
 
-  // Lit outer walls.
-  gemPath(ctx, w, h, cut, inset);
-  ctx.strokeStyle = hex(mix(color, 0xffffff, 0.9), 1);
-  ctx.lineWidth = 2.6;
+  // Facet seam lines.
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = 1.2;
+  const seams: Array<[Pt, Pt]> = [
+    [top, tTop],
+    [ul, tUL],
+    [ur, tUR],
+    [ll, tLL],
+    [lr, tLR],
+    [bot, tBot],
+  ];
+  for (const [a, b] of seams) {
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Bright rim, about 2 px on the displayed note (texture is ~2-4x note size).
+  path(ctx, outer);
+  ctx.strokeStyle = hex(mix(color, 0xffffff, 0.85), 1);
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "miter";
   ctx.stroke();
-  gemPath(ctx, w, h, cut, inset + 1.4);
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = 1;
+  path(ctx, outer);
+  ctx.strokeStyle = "rgba(255,255,255,0.95)";
+  ctx.lineWidth = 2;
   ctx.stroke();
 
   cache.set(key, c);
+  return c;
+}
+
+let star: HTMLCanvasElement | null = null;
+/** Small 4-point twinkle star, white, drawn once. */
+export function twinkleCanvas(): HTMLCanvasElement {
+  if (star) return star;
+  const s = 48;
+  const c = document.createElement("canvas");
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext("2d")!;
+  const m = s / 2;
+  const g = ctx.createRadialGradient(m, m, 0, m, m, m);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.25)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = "rgba(255,255,255,1)";
+  ctx.beginPath();
+  ctx.moveTo(m, 2);
+  ctx.quadraticCurveTo(m + 2, m - 2, s - 2, m);
+  ctx.quadraticCurveTo(m + 2, m + 2, m, s - 2);
+  ctx.quadraticCurveTo(m - 2, m + 2, 2, m);
+  ctx.quadraticCurveTo(m - 2, m - 2, m, 2);
+  ctx.fill();
+  star = c;
   return c;
 }
 

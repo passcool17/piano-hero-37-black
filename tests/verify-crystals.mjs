@@ -31,8 +31,8 @@ async function open(viewport, reducedMotion = "no-preference") {
   await ctx.route("**/assets/index-*.js", async (route) => {
     const res = await route.fetch();
     let body = await res.text();
-    const re = /async init\(([\w$]+)\)\{await this\.app\.init\(\{canvas:\1,width:this\.opts\.width,height:this\.opts\.height,backgroundColor:/;
-    if (re.test(body)) body = body.replace(re, (m) => "async init(" + m.match(re)[1] + "){window.__notes=this;await " + m.slice(m.indexOf("await ") + 6));
+    const re = /async init\(([\w$]+)\)\{(?:[\s\S]{0,240}?)await this\.app\.init\(\{canvas:\1,width:this\.opts\.width,height:this\.opts\.height,backgroundColor:/;
+    if (re.test(body)) body = body.replace(re, (m) => m.replace("{", "{window.__notes=this;"));
     const headers = { ...res.headers() };
     delete headers["content-encoding"];
     delete headers["content-length"];
@@ -55,7 +55,8 @@ async function openSong(page, id) {
     if (await songs.isVisible().catch(() => false)) await songs.click({ force: true });
   }
   await btn.waitFor({ state: "visible", timeout: 20000 });
-  await btn.click();
+  await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
+  await btn.click({ force: true });
   await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 20000 });
   await page.waitForTimeout(400);
 }
@@ -101,7 +102,7 @@ try {
     const { ctx, page } = await open({ width: 915, height: 412 });
     await openSong(page, "carol-of-the-bells");
     const ok = page.locator('[data-testid="pss-recommend-ok"]');
-    if (await ok.isVisible().catch(() => false)) await ok.click();
+    if (await ok.count()) { await ok.click({ force: true }).catch(() => {}); await ok.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); }
     await page.waitForTimeout(2800);
     const dbg = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
     check("crystal texture in use", !!dbg && dbg.crystalNotes > 0, dbg);
@@ -121,7 +122,12 @@ try {
         h: bar.crystal.height,
       };
     });
-    const shot = await page.screenshot();
+    await page.evaluate(() => {
+      for (const sel of ['[data-testid="pss-recommend"]', '[data-testid="hero-score"]', '[data-testid="hero-hud"]', '[data-testid="song-switcher"]']) {
+        document.querySelectorAll(sel).forEach((e) => { e.style.visibility = "hidden"; });
+      }
+    });
+    const shot = await page.screenshot({ path: '/tmp/test-sample.png' });
     const pixels = geom && geom.w ? await page.evaluate(async ({ shotB64, geom }) => {
       const img = new Image();
       img.src = "data:image/png;base64," + shotB64;
@@ -137,13 +143,31 @@ try {
         return d[0] + d[1] + d[2];
       };
       const edge = Math.max(
-        sample(geom.x + 1.2, geom.y + geom.h * 0.42),
-        sample(geom.x + geom.w - 1.2, geom.y + geom.h * 0.42),
+        sample(geom.x + 3.5, geom.y + geom.h * 0.45),
+        sample(geom.x + geom.w - 3.5, geom.y + geom.h * 0.45),
       );
       const centre = sample(geom.x + geom.w * 0.5, geom.y + geom.h * 0.32);
       return { edge, centre, w: geom.w, h: geom.h, bars: geom.bars };
     }, { shotB64: shot.toString("base64"), geom }) : geom;
     check("facet rim is brighter than crystal centre", !!pixels && pixels.edge > pixels.centre + 20, pixels);
+
+    const texCorner = await page.evaluate(() => {
+      const n = window.__notes;
+      const bar = n && [...n.active.values()].find((b) => b.crystal && b.crystal.texture?.source?.resource instanceof HTMLCanvasElement);
+      if (!bar) return null;
+      const c = bar.crystal.texture.source.resource;
+      const ctx = c.getContext("2d");
+      const pix = (fx, fy) => {
+        const d = ctx.getImageData(Math.round(fx * (c.width - 1)), Math.round(fy * (c.height - 1)), 1, 1).data;
+        return { a: d[3], sum: d[0] + d[1] + d[2] };
+      };
+      return { w: c.width, h: c.height, tl: pix(0.08, 0.05), tr: pix(0.92, 0.05), centre: pix(0.5, 0.4) };
+    });
+    check(
+      "gem texture top corners are transparent and centre is opaque",
+      !!texCorner && texCorner.tl.a < 20 && texCorner.tr.a < 20 && texCorner.centre.a > 180,
+      texCorner,
+    );
 
     // Let misses happen, then sample missed alpha.
     await page.waitForTimeout(2500);
@@ -169,15 +193,43 @@ try {
     await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
     await openSong(page, "carol-of-the-bells");
     const ok = page.locator('[data-testid="pss-recommend-ok"]');
-    if (await ok.isVisible().catch(() => false)) await ok.click();
+    if (await ok.count()) { await ok.click({ force: true }).catch(() => {}); await ok.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); }
     const demo = page.locator("button", { hasText: /^Démo$|^Demo$/ }).first();
     if (await demo.isVisible().catch(() => false)) await demo.click();
     await page.waitForTimeout(5000);
     const dbg = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
     check("shatter and smoke spawn on hit", !!dbg && dbg.shattered > 0 && dbg.smokeSpawned > 0, dbg);
-    check("particles stay pooled and capped", !!dbg && dbg.particles <= 320, dbg);
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open({ width: 412, height: 915 });
+    await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
+    await openSong(page, "carol-of-the-bells");
+    const ok = page.locator('[data-testid="pss-recommend-ok"]');
+    if (await ok.count()) { await ok.click({ force: true }).catch(() => {}); await ok.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); }
+    const demo = page.locator("button", { hasText: /^Démo$|^Demo$/ }).first();
+    if (await demo.isVisible().catch(() => false)) await demo.click();
+    let first = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 20000) {
+      const dbg = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
+      if (dbg && dbg.shattered > 0) { first = Date.now(); break; }
+      await page.waitForTimeout(80);
+    }
+    await page.waitForTimeout(700);
+    const soon = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
+    check("at least 10 spores within 1 s after a hit", !!first && !!soon && (soon.sporeAlive ?? 0) >= 10, { first, soon });
+    await page.waitForTimeout(2000);
+    const later = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
+    check("at least 5 spores still alive 2 s after the hit", !!later && (later.sporeAlive ?? 0) >= 5, later);
+    check("particles stay pooled and capped", !!later && later.particles <= 320, later);
     await ctx.close();
   }
 
@@ -186,9 +238,10 @@ try {
     await page.evaluate(() => localStorage.setItem("ph37b-play-mode", "listen"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
+    await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
     await openSong(page, "carol-of-the-bells");
     const ok = page.locator('[data-testid="pss-recommend-ok"]');
-    if (await ok.isVisible().catch(() => false)) await ok.click();
+    if (await ok.count()) { await ok.click({ force: true }).catch(() => {}); await ok.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); }
     await page.waitForTimeout(4500);
     const dbg = await page.evaluate(() => window.__notes?.crystalDebug?.() ?? null);
     check("reduced motion spawns zero shatter particles", !!dbg && dbg.smokeSpawned === 0 && dbg.particles === 0, dbg);

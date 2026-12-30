@@ -13,8 +13,16 @@ import type { SustainRange } from "@bach-to-basics/shared";
 import { useAppStore } from "../../store/useAppStore";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
 import { blackThemeAt, blackNoteColor, type BlackTheme } from "../../utils/blackThemes";
-import { crystalCanvas, crystalVariant } from "./crystalTextures";
+import {
+  crystalCanvas,
+  crystalVariant,
+  gemOutline,
+  twinkleCanvas,
+  CRYSTAL_TEX_W,
+  CRYSTAL_TEX_H,
+} from "./crystalTextures";
 import { heroScore } from "../../engine/HeroScore";
+import bus from "../../engine/EventBus";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -178,8 +186,13 @@ class NoteBar {
   crystal: PIXI.Sprite;
   glint: PIXI.Sprite;
   crystalUsed = false;
+  crystalVariant = 0;
   shattered = false;
   missedDim = false;
+  consuming = false;
+  releasedEarly = false;
+  endBurst = false;
+  clipMask: PIXI.Graphics | null = null;
   private glow: PIXI.Graphics; // Clavier look: soft halo around the block
   private flash: PIXI.Graphics; // Clavier look: bright leading edge at the strike line
   /** Seconds since this bar reached the strike line (-1: not yet) */
@@ -254,6 +267,10 @@ class NoteBar {
     this.glow.clear();
     this.shattered = false;
     this.missedDim = false;
+    this.consuming = false;
+    this.releasedEarly = false;
+    this.endBurst = false;
+    this.clearClip();
     this.crystalUsed = false;
     this.crystal.visible = false;
     this.glint.visible = false;
@@ -267,32 +284,21 @@ class NoteBar {
       this.crystal.alpha = 1;
       this.crystalUsed = true;
       this.bg.visible = false;
-      this.glint.texture = PIXI.Texture.WHITE;
-      this.glint.width = Math.max(2, barWidth * 0.18);
-      this.glint.height = Math.max(6, Math.min(barHeight * 0.35, 28));
+      this.glint.texture = twinkleTexture();
+      this.glint.anchor.set(0.5);
+      const star = Math.max(7, Math.min(16, barWidth * 0.55));
+      this.glint.width = star;
+      this.glint.height = star;
       this.glint.tint = 0xffffff;
-      this.glint.alpha = 0.28;
+      this.glint.alpha = 0.9;
       this.glint.visible = true;
-      this.glint.x = barWidth * 0.18;
-      this.glint.y = barHeight * 0.12;
+      this.crystalVariant = variant;
     } else {
       this.bg.visible = true;
     }
-    if (CLAVIER_LOOK) {
-      // Soft halo: a few expanding rounded rectangles with low alpha.
-      const layers: Array<[number, number]> = [
-        [20, 0.035],
-        [14, 0.06],
-        [9, 0.1],
-        [5, 0.18],
-        [2, 0.32],
-      ];
-      this.glow.blendMode = "add";
-      for (const [pad, alpha] of layers) {
-        this.glow.roundRect(-pad, -pad, barWidth + pad * 2, barHeight + pad * 2, r + pad);
-        this.glow.fill({ color: baseColor, alpha });
-      }
-    }
+    // Gem halo is baked into the crystal texture. A rounded-rectangle halo
+    // would fill the cut corners and make the stone look like a flat bar.
+    this.glow.visible = !CLAVIER_LOOK;
 
     if (CLAVIER_LOOK) {
       // Neon glass: translucent gradient core (lighter, glassy top, deeper foot),
@@ -452,6 +458,27 @@ class NoteBar {
     this.flash.alpha = Math.max(0, 1 - age / 0.45);
   }
 
+  clearClip() {
+    if (this.clipMask) {
+      this.container.mask = null;
+      this.clipMask.visible = false;
+    }
+  }
+
+  /** Hide the part of the gem that has already gone below the keyboard line. */
+  clipBelow(localHit: number) {
+    if (!this.clipMask) {
+      this.clipMask = new PIXI.Graphics();
+      this.container.addChild(this.clipMask);
+    }
+    this.clipMask.visible = true;
+    this.clipMask.clear();
+    const h = Math.max(0, localHit);
+    this.clipMask.rect(-8, -8, this.barWidth + 16, h + 8);
+    this.clipMask.fill({ color: 0xffffff, alpha: 1 });
+    this.container.mask = this.clipMask;
+  }
+
   reset() {
     this.note = null;
     this.active = false;
@@ -466,6 +493,41 @@ class NoteBar {
 }
 
 const crystalTexCache = new Map<string, PIXI.Texture>();
+
+let twinkleTex: PIXI.Texture | null = null;
+function twinkleTexture(): PIXI.Texture {
+  if (!twinkleTex) twinkleTex = PIXI.Texture.from(twinkleCanvas());
+  return twinkleTex;
+}
+
+/** Point on the gem rim, t in [0, 1) around the outline, in note pixels. */
+function rimPoint(variant: number, t: number, w: number, h: number): [number, number] {
+  const pts = gemOutline(CRYSTAL_TEX_W, CRYSTAL_TEX_H, variant, 3);
+  const scaled = pts.map(
+    ([x, y]) => [(x / CRYSTAL_TEX_W) * w, (y / CRYSTAL_TEX_H) * h] as [number, number]
+  );
+  const lens: number[] = [];
+  let total = 0;
+  for (let i = 0; i < scaled.length; i++) {
+    const a = scaled[i];
+    const b = scaled[(i + 1) % scaled.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    lens.push(len);
+    total += len;
+  }
+  let d = (((t % 1) + 1) % 1) * total;
+  for (let i = 0; i < scaled.length; i++) {
+    if (d <= lens[i] || i === scaled.length - 1) {
+      const a = scaled[i];
+      const b = scaled[(i + 1) % scaled.length];
+      const u = lens[i] === 0 ? 0 : d / lens[i];
+      return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    }
+    d -= lens[i];
+  }
+  return scaled[0];
+}
+
 function crystalTexture(color: number, variant: number): PIXI.Texture {
   const key = color + ":" + variant;
   const cached = crystalTexCache.get(key);
@@ -511,8 +573,9 @@ function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
     g.addColorStop(0.35, "rgba(255,255,255,0.45)");
     g.addColorStop(1, "rgba(255,255,255,0)");
   } else if (kind === "smoke") {
-    g.addColorStop(0, "rgba(255,255,255,0.28)");
-    g.addColorStop(0.45, "rgba(255,255,255,0.12)");
+    g.addColorStop(0, "rgba(255,255,255,0.55)");
+    g.addColorStop(0.4, "rgba(255,255,255,0.28)");
+    g.addColorStop(0.75, "rgba(255,255,255,0.08)");
     g.addColorStop(1, "rgba(255,255,255,0)");
   } else {
     g.addColorStop(0, "rgba(255,255,255,0.38)");
@@ -588,6 +651,26 @@ export class FallingNotesRenderer {
   public smokeSpawned = 0;
   public sporeSpawned = 0;
   public shatterCount = 0;
+  private clock = 0;
+  private heldInput = new Set<number>();
+  private onInputOn = (e: { midi: number }) => {
+    this.heldInput.add(e.midi);
+  };
+  private onInputOff = (e: { midi: number }) => {
+    this.heldInput.delete(e.midi);
+    if (heroScore.state.listen) return;
+    for (const bar of this.active.values()) {
+      if (
+        !bar.note ||
+        bar.note.midi !== e.midi ||
+        !bar.consuming ||
+        bar.releasedEarly ||
+        bar.endBurst
+      )
+        continue;
+      if (this.clock < bar.note.endSeconds - 0.05) bar.releasedEarly = true;
+    }
+  };
 
   private adaptResolution() {
     const now = performance.now();
@@ -684,6 +767,8 @@ export class FallingNotesRenderer {
   private wake: (forMs?: number) => void = () => {};
 
   async init(canvas: HTMLCanvasElement) {
+    bus.on("input:note:on", this.onInputOn as never);
+    bus.on("input:note:off", this.onInputOff as never);
     await this.app.init({
       canvas,
       width: this.opts.width,
@@ -933,23 +1018,26 @@ export class FallingNotesRenderer {
   /** Fine glowing spores that drift slowly and hang for about 2-4 seconds. */
   private spawnSpores(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    const n = Math.max(4, Math.round((10 + Math.floor(Math.random() * 5)) * this.particleScale));
-    const lit = mixColor(color, 0xffffff, 0.55);
+    // 15-25 spores. Slow frames may thin them, but never below 12 so the puff stays visible.
+    const wanted = 15 + Math.floor(Math.random() * 11);
+    const n = Math.max(12, Math.round(wanted * Math.max(this.particleScale, 0.6)));
+    const lit = mixColor(color, 0xffffff, 0.45);
     for (let i = 0; i < n; i++) {
-      const seconds = 2.2 + Math.random() * 1.6;
+      const seconds = 2.2 + Math.random() * 1.8;
+      const rise = (20 + Math.random() * 20) / 60; // 20-40 px/s, dt is in 60 fps frames
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 0.9,
-        y: cy - Math.random() * 6,
-        vx: (Math.random() - 0.5) * 0.28,
-        vy: -(0.12 + Math.random() * 0.22),
-        size: 5 + Math.random() * 4,
+        x: cx + (Math.random() - 0.5) * Math.max(noteW, 10) * 1.1,
+        y: cy - Math.random() * 8,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -rise,
+        size: 4.5 + Math.random() * 4.5,
         life: 1,
         decay: 1 / (seconds * 60),
-        gravity: -0.002,
-        color: Math.random() < 0.35 ? 0xffffff : lit,
+        gravity: 0,
+        color: Math.random() < 0.4 ? 0xffffff : lit,
         kind: "spore",
         phase: Math.random() * 6.28,
-        curl: 0.18 + Math.random() * 0.22,
+        curl: 0.28 + Math.random() * 0.35,
       });
     }
     this.sporeSpawned += n;
@@ -957,26 +1045,26 @@ export class FallingNotesRenderer {
   }
 
   private lingeringCap() {
-    return Math.max(24, Math.round(120 * this.particleScale));
+    return Math.max(40, Math.round(160 * this.particleScale));
   }
 
   private spawnSmoke(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    const n = Math.max(2, Math.round((3 + Math.floor(Math.random() * 2)) * this.particleScale));
+    const n = this.particleScale < 0.5 ? 2 : 3;
     for (let i = 0; i < n; i++) {
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW,
-        y: cy - 2 - Math.random() * 6,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: -(0.08 + Math.random() * 0.12),
-        size: 26 + Math.random() * 18,
+        x: cx + (Math.random() - 0.5) * noteW * 0.8,
+        y: cy - 4 - Math.random() * 8,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: -(0.22 + Math.random() * 0.18),
+        size: 60 + Math.random() * 30,
         life: 1,
-        decay: 1 / ((2.6 + Math.random() * 1.2) * 60),
-        gravity: -0.004,
-        color: mixColor(color, 0xffffff, 0.35),
+        decay: 1 / ((2.8 + Math.random() * 1.2) * 60),
+        gravity: -0.001,
+        color: mixColor(color, 0xffffff, 0.25),
         kind: "smoke",
         phase: Math.random() * 6.28,
-        curl: 0.22,
+        curl: 0.12,
       });
     }
     this.smokeSpawned += n;
@@ -1023,26 +1111,51 @@ export class FallingNotesRenderer {
     }
   }
 
+  /** Small continuous spore/smoke trickle while a hit gem is held at the keys. */
+  private trickleHold(cx: number, cy: number, noteW: number, color: number) {
+    if (this.reduceMotion) return;
+    if (Math.random() > 0.12 * Math.max(this.particleScale, 0.5)) return;
+    const smoke = Math.random() < 0.28;
+    this.particles.push({
+      x: cx + (Math.random() - 0.5) * noteW * 0.8,
+      y: cy - Math.random() * 4,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: -((smoke ? 12 : 22) + Math.random() * 12) / 60,
+      size: smoke ? 18 + Math.random() * 14 : 3.5 + Math.random() * 2.5,
+      life: 1,
+      decay: 1 / ((smoke ? 1.6 : 2.2) * 60),
+      gravity: 0,
+      color: smoke ? mixColor(color, 0xffffff, 0.3) : mixColor(color, 0xffffff, 0.55),
+      kind: smoke ? "smoke" : "spore",
+      phase: Math.random() * 6.28,
+      curl: 0.22,
+    });
+    this.trimParticles(this.lingeringCap());
+  }
+
   /** Kassia smoky shimmer trail drifting off a falling crystal bar. */
   private spawnTrail(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
-    if (Math.random() > 0.42 * this.particleScale) return;
-    const isSmoke = Math.random() < 0.28;
-    this.particles.push({
-      x: cx + (Math.random() - 0.5) * noteW * 1.05,
-      y: cy - Math.random() * 14,
-      vx: (Math.random() - 0.5) * (isSmoke ? 0.5 : 1.0),
-      vy: -(isSmoke ? 0.35 + Math.random() * 0.55 : 0.45 + Math.random() * 1.1),
-      size: isSmoke ? 12 + Math.random() * 10 : 2.2 + Math.random() * 2.6,
-      life: 1.0,
-      decay: isSmoke ? 0.022 + Math.random() * 0.012 : 0.036 + Math.random() * 0.024,
-      gravity: 0,
-      color: isSmoke ? color : mixColor(color, 0xffffff, 0.55),
-      kind: isSmoke ? "bokeh" : "spark",
-      phase: Math.random() * 6.28,
-      curl: isSmoke ? 0.16 : 0.08,
-    });
-    this.totalParticlesSpawned += 1;
+    // A few faint dust specks per gem, not a stream every frame.
+    if (Math.random() > 0.08 * this.particleScale) return;
+    const count = Math.random() < 0.35 ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW * 1.3,
+        y: cy + (Math.random() - 0.3) * 10,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: -(0.05 + Math.random() * 0.12),
+        size: 2.2 + Math.random() * 2.4,
+        life: 1.0,
+        decay: 1 / ((1.1 + Math.random() * 0.8) * 60),
+        gravity: 0,
+        color: Math.random() < 0.5 ? 0xffffff : mixColor(color, 0xffffff, 0.5),
+        kind: "spark",
+        phase: Math.random() * 6.28,
+        curl: 0.2,
+      });
+      this.totalParticlesSpawned += 1;
+    }
     this.trimParticles(this.lingeringCap());
   }
 
@@ -1144,12 +1257,27 @@ export class FallingNotesRenderer {
   crystalDebug() {
     const bars = [...this.active.values()];
     return {
+      clock: this.clock,
       crystalNotes: bars.filter((b) => b.crystalUsed && b.crystal.visible).length,
+      longNotes: bars
+        .filter((b) => b.note && b.note.endSeconds - b.note.startSeconds >= 1)
+        .map((b) => ({
+          start: b.note!.startSeconds,
+          end: b.note!.endSeconds,
+          visible: b.container.visible && !b.shattered,
+          consuming: b.consuming,
+          releasedEarly: b.releasedEarly,
+          y: b.container.y,
+          h: b.crystal.height,
+          alpha: b.container.alpha,
+        })),
       shattered: this.shatterCount,
       smokeSpawned: this.smokeSpawned,
       particles: this.particles.length,
       particleCap: this.lingeringCap(),
       sporeSpawned: this.sporeSpawned,
+      sporeAlive: this.particles.filter((p) => p.kind === "spore").length,
+      dustAlive: this.particles.filter((p) => p.kind === "spark").length,
       smokeAlive: this.particles.filter((p) => p.kind === "smoke").length,
       sparkAlive: this.particles.filter((p) => p.kind === "spark").length,
       missedDim: bars.filter((b) => b.missedDim).length,
@@ -1168,6 +1296,7 @@ export class FallingNotesRenderer {
   tick(currentSeconds: number) {
     this.wake();
     if (!this._initialized) return;
+    this.clock = currentSeconds;
     const { height, viewportSeconds } = this.opts;
     const pxPerSec = height / viewportSeconds;
     const hitY = height - 4;
@@ -1206,8 +1335,43 @@ export class FallingNotesRenderer {
             const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
             const cx = bar.container.x + bw * 0.5;
             if (impactStyle === "bloom") this.triggerFlash(cx, hitY - 4, bw * 0.8, bar.baseColor);
-            if (CLAVIER_LOOK) this.shatterCrystal(bar, cx, hitY - 2, bw, bar.baseColor);
-            else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
+            if (CLAVIER_LOOK) {
+              // Keep the gem while it sounds. It is eaten by the keyboard line
+              // until the note ends, then it bursts.
+              bar.consuming = true;
+              const listen = heroScore.state.listen;
+              if (
+                !listen &&
+                !this.heldInput.has(bar.note.midi) &&
+                currentSeconds < bar.note.endSeconds - 0.08
+              ) {
+                bar.releasedEarly = true;
+              }
+              this.addBloom(cx, bw, bar.baseColor);
+            } else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
+          }
+        }
+      }
+      if (bar.consuming && !bar.shattered && bar.note) {
+        const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
+        const cx = bar.container.x + bw * 0.5;
+        const ended = currentSeconds >= bar.note.endSeconds - 0.02;
+        if (bar.releasedEarly) {
+          bar.container.alpha = Math.min(bar.container.alpha, 0.28);
+        }
+        if (ended && !bar.releasedEarly && !bar.endBurst) {
+          bar.endBurst = true;
+          this.shatterCrystal(bar, cx, hitY - 2, bw, bar.baseColor);
+        } else if (ended && bar.releasedEarly) {
+          bar.crystal.visible = false;
+          bar.glint.visible = false;
+          bar.container.visible = false;
+          bar.shattered = true;
+        } else {
+          const localHit = hitY - bar.container.y;
+          if (localHit < barHeight) bar.clipBelow(localHit);
+          if (!bar.releasedEarly && !this.reduceMotion) {
+            this.trickleHold(cx, hitY - 2, bw, bar.baseColor);
           }
         }
       }
@@ -1219,12 +1383,19 @@ export class FallingNotesRenderer {
         bar.glint.visible = false;
         bar.container.visible = false;
       } else if (bar.crystalUsed && !this.reduceMotion) {
-        const span = Math.max(8, barHeight - 8);
+        const t = (currentSeconds * 0.22 + bar.note.midi * 0.07) % 1;
+        const pt = rimPoint(bar.crystalVariant, t, bar.crystal.width, bar.crystal.height);
         bar.glint.visible = true;
-        bar.glint.y = 4 + ((currentSeconds * 28 + bar.note.midi * 3) % span);
-        bar.glint.alpha = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(currentSeconds * 5 + bar.note.midi));
+        bar.glint.x = pt[0];
+        bar.glint.y = pt[1];
+        const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(currentSeconds * 7 + bar.note.midi));
+        bar.glint.alpha = tw;
       } else if (bar.crystalUsed) {
-        bar.glint.visible = false;
+        bar.glint.visible = true;
+        const pt = rimPoint(bar.crystalVariant, 0.12, bar.crystal.width, bar.crystal.height);
+        bar.glint.x = pt[0];
+        bar.glint.y = pt[1];
+        bar.glint.alpha = 0.7;
       }
 
       // ── Kassia smoky shimmer trails on falling crystal bars ──────────────────
@@ -1337,7 +1508,13 @@ export class FallingNotesRenderer {
         // smooth alpha decay (ease-out), sparks flicker a little
         const l = p.life;
         const flick = p.kind === "spark" ? 0.8 + 0.2 * Math.sin(p.phase * 3.1) : 1;
-        sp.alpha = Math.min(1, l * l * (3 - 2 * l) * (p.kind === "bokeh" ? 0.9 : 1.1)) * flick;
+        const sporeHold = p.kind === "spore" ? Math.min(1, l * 1.6) : l * l * (3 - 2 * l);
+        sp.alpha =
+          Math.min(
+            1,
+            (p.kind === "spore" ? sporeHold : l * l * (3 - 2 * l)) *
+              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.85 : 1.25)
+          ) * flick;
         const d = p.size * (p.kind === "spark" ? 0.6 + 0.4 * l : 1.15 - 0.15 * l);
         sp.width = d;
         sp.height = d;
