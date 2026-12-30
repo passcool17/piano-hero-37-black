@@ -3,6 +3,7 @@ import { BUILTIN_SONGS, WARMUP_SONGS } from "../songs/builtinSongs";
 import {
   PSS_VOICES,
   SONG_MOODS,
+  pickPssOutput,
   pssVoiceMessages,
   recommendPss,
 } from "../utils/pssRecommendations";
@@ -43,5 +44,22 @@ describe("PSS-A50 recommended settings", () => {
 
   it("covers warm-up songs too", () => {
     for (const song of WARMUP_SONGS) expect(SONG_MOODS[song.id]).toBeTruthy();
+  });
+  it("matches a Digital Keyboard output to the Digital Keyboard MIDI 1 input", () => {
+    const output = { id: "output-2", name: "Digital Keyboard", manufacturer: "Yamaha" };
+    const picked = pickPssOutput(
+      [{ id: "output-0", name: "Midi Through Port-0", manufacturer: "" }, output],
+      [{ id: "input-2", name: "Digital Keyboard MIDI 1", manufacturer: "Yamaha" }]
+    );
+    expect(picked).toBe(output);
+  });
+
+  it("matches an output whose port name differs when the manufacturer is Yamaha", () => {
+    const output = { id: "out-9", name: "Port 2", manufacturer: "Yamaha" };
+    const picked = pickPssOutput(
+      [{ id: "out-0", name: "Midi Through Port-0", manufacturer: "" }, output],
+      [{ id: "in-1", name: "Digital Keyboard MIDI 1", manufacturer: "Yamaha" }]
+    );
+    expect(picked).toBe(output);
   });
 });

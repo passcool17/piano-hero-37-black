@@ -171,18 +171,135 @@ export function pssVoiceMessages(voice: PssVoice): number[][] {
 
 export type PssApplyResult = "sent" | "no-output" | "unsupported" | "error";
 
-export async function applyPssVoice(voice: PssVoice): Promise<PssApplyResult> {
-  if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) return "unsupported";
+export interface PssMidiPort {
+  id?: string;
+  name?: string | null;
+  manufacturer?: string | null;
+  state?: string;
+  send?: (data: number[] | Uint8Array) => void;
+}
+
+const KEYBOARD_PORT = /digital keyboard|pss|yamaha/i;
+const SKIP_PORT = /through|virtual|rtpmidi/i;
+
+function connected(port: PssMidiPort): boolean {
+  return port.state === undefined || port.state === "connected";
+}
+
+/** "Digital Keyboard MIDI 1" and "Digital Keyboard" share the same base name. */
+export function midiPortBaseName(name: string | null | undefined): string {
+  return (name ?? "")
+    .replace(/\s+(midi\s*)?(in|out|input|output)?\s*\d+\s*$/i, "")
+    .replace(/\s+(midi|port)\s*$/i, "")
+    .trim()
+    .toLowerCase();
+}
+
+function idPrefix(id: string | undefined): string {
+  return (id ?? "").replace(/(input|output)?[-_:]?\d+$/i, "").toLowerCase();
+}
+
+function looksLikeKeyboard(port: PssMidiPort): boolean {
+  return KEYBOARD_PORT.test(port.name ?? "") || KEYBOARD_PORT.test(port.manufacturer ?? "");
+}
+
+function matchesInput(output: PssMidiPort, input: PssMidiPort): boolean {
+  const outBase = midiPortBaseName(output.name);
+  const inBase = midiPortBaseName(input.name);
+  if (
+    outBase &&
+    inBase &&
+    (outBase === inBase || outBase.includes(inBase) || inBase.includes(outBase))
+  ) {
+    return true;
+  }
+  const outId = idPrefix(output.id);
+  const inId = idPrefix(input.id);
+  if (outId && inId && outId === inId && outId.length > 1) return true;
+  const outMan = (output.manufacturer ?? "").trim().toLowerCase();
+  const inMan = (input.manufacturer ?? "").trim().toLowerCase();
+  return !!outMan && !!inMan && outMan === inMan && looksLikeKeyboard(input);
+}
+
+/**
+ * Choose the MIDI output for the PSS-A50.
+ * The keyboard often appears as "Digital Keyboard" / "Digital Keyboard MIDI 1",
+ * and the output name can differ from the input name.
+ */
+export function pickPssOutput<T extends PssMidiPort>(
+  outputs: T[],
+  inputs: PssMidiPort[]
+): T | undefined {
+  const outs = outputs.filter((o) => connected(o) && !SKIP_PORT.test(o.name ?? ""));
+  const ins = inputs.filter((i) => connected(i) && !SKIP_PORT.test(i.name ?? ""));
+  const paired = outs.find((o) => ins.some((i) => matchesInput(o, i)));
+  if (paired) return paired;
+  const named = outs.find((o) => looksLikeKeyboard(o));
+  if (named) return named;
+  if (outs.length === 1) return outs[0];
+  return undefined;
+}
+
+type MidiAccessLike = {
+  outputs: Map<string, PssMidiPort> | { values: () => IterableIterator<PssMidiPort> };
+  inputs: Map<string, PssMidiPort> | { values: () => IterableIterator<PssMidiPort> };
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+};
+
+let cachedAccess: MidiAccessLike | null = null;
+
+function portsOf(map: MidiAccessLike["outputs"]): PssMidiPort[] {
+  return [...map.values()];
+}
+
+/** Reuse the MIDIAccess already opened by WebMidi.js when it is enabled. */
+export async function getSharedMidiAccess(): Promise<MidiAccessLike | null> {
+  if (cachedAccess) return cachedAccess;
   try {
-    const access = await navigator.requestMIDIAccess({ sysex: false });
-    const outputs = [...access.outputs.values()];
-    const out =
-      outputs.find((o) => /pss-?a50/i.test(o.name || "")) ??
-      (outputs.length === 1 ? outputs[0] : undefined);
-    if (!out) return "no-output";
+    const { WebMidi } = await import("webmidi");
+    if (WebMidi.enabled && WebMidi.interface) {
+      cachedAccess = WebMidi.interface as unknown as MidiAccessLike;
+      return cachedAccess;
+    }
+    if (typeof navigator !== "undefined" && typeof navigator.requestMIDIAccess === "function") {
+      await WebMidi.enable({ sysex: false });
+      if (WebMidi.interface) {
+        cachedAccess = WebMidi.interface as unknown as MidiAccessLike;
+        return cachedAccess;
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+  if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) return null;
+  cachedAccess = (await navigator.requestMIDIAccess({ sysex: false })) as unknown as MidiAccessLike;
+  return cachedAccess;
+}
+
+export function findPssOutput(access: MidiAccessLike): PssMidiPort | undefined {
+  return pickPssOutput(portsOf(access.outputs), portsOf(access.inputs));
+}
+
+export async function applyPssVoice(voice: PssVoice): Promise<PssApplyResult> {
+  if (typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function")
+    return "unsupported";
+  try {
+    const access = await getSharedMidiAccess();
+    if (!access) return "unsupported";
+    const out = findPssOutput(access);
+    if (!out?.send) return "no-output";
     for (const msg of pssVoiceMessages(voice)) out.send(msg);
     return "sent";
   } catch {
     return "error";
   }
+}
+
+/** Call listener when MIDI ports are plugged or unplugged. Returns an unsubscribe function. */
+export async function watchPssMidi(listener: () => void): Promise<() => void> {
+  const access = await getSharedMidiAccess().catch(() => null);
+  if (!access || typeof access.addEventListener !== "function") return () => {};
+  access.addEventListener("statechange", listener);
+  return () => access.removeEventListener?.("statechange", listener);
 }

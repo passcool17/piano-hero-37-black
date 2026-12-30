@@ -4,9 +4,12 @@ import { currentBuiltinSong } from "../../songs/builtinSongs";
 import { useAppStore } from "../../store/useAppStore";
 import {
   applyPssVoice,
+  findPssOutput,
+  getSharedMidiAccess,
   pssPanelEnabled,
   recommendPss,
   setPssPanelEnabled,
+  watchPssMidi,
 } from "../../utils/pssRecommendations";
 
 const T = {
@@ -29,6 +32,7 @@ const T = {
       "La réception Program Change doit être activée (Pon) : maintenir [SHIFT] et appuyer sur la touche PROGRAM CHANGE, puis [+] (mode d’emploi p. 12). La référence MIDI p. 4 indique que Program Change et Bank Select sont reçus. La p. 2 précise toutefois que la sonorité jouée au clavier est conservée et ne change pas.",
     sent: "Messages envoyés au PSS-A50.",
     noOutput: "Aucun PSS-A50 branché en MIDI.",
+    plugged: "Clavier MIDI détecté. Touchez Appliquer au clavier.",
     unsupported: "Ce navigateur ne permet pas le MIDI.",
     error: "Envoi MIDI impossible.",
   },
@@ -51,6 +55,7 @@ const T = {
       "Program Change receive must be on (Pon): hold [SHIFT], press the PROGRAM CHANGE key, then [+] (Owner's Manual p.12). MIDI Reference p.4 lists Program Change and Bank Select as received. Page 2 also says the voice played from the keyboard is maintained and does not change.",
     sent: "Messages sent to the PSS-A50.",
     noOutput: "No PSS-A50 MIDI output found.",
+    plugged: "MIDI keyboard detected. Tap Apply to keyboard.",
     unsupported: "This browser does not support MIDI.",
     error: "Could not send MIDI.",
   },
@@ -87,6 +92,27 @@ export function PssRecommendPanel() {
       window.setTimeout(focusOk, 50);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let stop = () => {};
+    let cancelled = false;
+    void watchPssMidi(() => {
+      void getSharedMidiAccess().then((access) => {
+        if (!access || cancelled) return;
+        if (findPssOutput(access)) {
+          setApplyMsg((msg) => (msg === t.noOutput ? t.plugged : msg));
+        }
+      });
+    }).then((unsub) => {
+      if (cancelled) unsub();
+      else stop = unsub;
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [open, t.noOutput, t.plugged]);
 
   const closeAndStart = useCallback(
     (hide: boolean) => {
