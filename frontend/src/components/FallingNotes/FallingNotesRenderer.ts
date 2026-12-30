@@ -1155,7 +1155,8 @@ export class FallingNotesRenderer {
       if (removed.length < drop && (p.kind === "spark" || p.kind === "ember")) removed.push(p);
       else keep.push(p);
     }
-    while (removed.length < drop && keep.length) removed.push(keep.shift()!);
+    // Drop the newest lingering particles first so a hit cloud can stay about 5 s.
+    while (removed.length < drop && keep.length) removed.push(keep.pop()!);
     this.particles = keep;
     const excess = removed;
     for (const p of excess) {
