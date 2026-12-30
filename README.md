@@ -44,3 +44,15 @@ node tests/verify-black.mjs https://passcool17.github.io/piano-hero-37-black/
 When a built-in song opens, a small panel **Recommended PSS-A50 settings** suggests a Yamaha PSS-A50 voice (number and name), the voice button, octave `00`, master volume `13`, arpeggio off, and Motion Effect off. **OK** (or Esc) closes the panel and starts the 3-2-1 countdown. **Don't show again** hides it on later song opens; Settings → Recommended PSS-A50 settings turns it back on. The panel is shown when a song opens, not on Replay.
 
 Voice numbers and names come from the [PSS-A50 Owner's Manual](https://usa.yamaha.com/download/files/2090489), Voice List, page 14. An **Apply to keyboard** button sends Bank Select MSB (CC0), Bank Select LSB (CC32) and Program Change on MIDI channel 1, using the bank and program numbers from the Voice List (page 14; the list numbers programs 1–128, so the transmitted program is that number minus 1). Program Change receive must be on (Pon): hold [SHIFT], press the PROGRAM CHANGE key, then [+] (Owner's Manual page 12). The MIDI Implementation Chart (MIDI Reference page 4) lists Program Change 0–127 and Bank Select CC0/CC32 as recognized. MIDI Reference page 2 also says the voice played from the keyboard is maintained and does not change, so the real keyboard still has to confirm what the button changes. This was not tested on a physical PSS-A50.
+
+## Online version (GitHub Pages) has no backend
+
+Builds made with `PAGES_BASE` set (the GitHub Pages builds) define `VITE_STATIC_HOSTING=1`. In that mode the app never calls `/api`, because static hosting answers those requests with HTTP 405.
+
+- MusicXML import: the notes and falling notes are made in the browser (alphaTab).
+- MIDI import: the sheet music is drawn in the browser from the MIDI notes (plain grand staff).
+- MusicXML export with Transpose on: the transposition is done in the browser.
+- PDF or photo of sheet music, audio recordings (MP3, WAV...), ABC files, PDF export, MP3 export and automatic finger numbers need the server. They show a short message instead, for example "Importing a PDF or photo of sheet music isn't available in the online version. The built-in songs and MIDI / MusicXML files work." Use Export > Print to save the sheet as PDF, and Export > WAV audio instead of MP3.
+- Error messages no longer start with "Error:".
+
+Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, service workers allowed and blocked, `--portrait` for the PDF/photo path at 412x915). It fails on any non-GET request to the site, any 4xx/5xx response, a raw "Error:"/405 toast, or a console error.

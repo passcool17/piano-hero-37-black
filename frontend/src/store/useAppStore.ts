@@ -1,4 +1,12 @@
 import { BUILTIN_SHEETS } from "../songs/builtinSheets";
+import {
+  friendlyError,
+  STATIC_HOSTING,
+  ONLINE_UNAVAILABLE,
+  musicXmlToMidi,
+  midiDocToMusicXml,
+  transposeMusicXml,
+} from "../utils/clientScoreConvert";
 import { localizedSongTitle } from "../songs/songTitles";
 import { TUNING_CENTS_432 } from "../engine/AudioEngine";
 import { create } from "zustand";
@@ -556,7 +564,7 @@ export const useAppStore = create<AppState>((set, get) => {
         // Request MusicXML from backend (non-blocking), using the copy
         fetchMusicXml(bufferForXml, doc, id).catch(console.warn);
       } catch (err) {
-        set({ loadError: String(err) });
+        set({ loadError: friendlyError(err) });
       } finally {
         set({ isLoadingDocument: false });
       }
@@ -570,6 +578,7 @@ export const useAppStore = create<AppState>((set, get) => {
       });
       try {
         const abc = await file.text();
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.abc);
         const res = await fetch("/api/transcribe/abc2musicxml", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -593,7 +602,11 @@ export const useAppStore = create<AppState>((set, get) => {
         set({
           isLoadingDocument: false,
           loadingMessage: null,
-          loadError: err instanceof Error ? err.message : "Couldn't read the ABC notation.",
+          loadError: friendlyError(
+            err instanceof Error || typeof err === "string"
+              ? err
+              : "Couldn't read the ABC notation."
+          ),
         });
       }
     },
@@ -654,7 +667,7 @@ export const useAppStore = create<AppState>((set, get) => {
           : file.name;
         fetchMidiFromXml(xmlBytesForBackend, filenameForBackend, doc, id).catch(console.warn);
       } catch (err) {
-        set({ loadError: String(err) });
+        set({ loadError: friendlyError(err) });
       } finally {
         set({ isLoadingDocument: false });
       }
@@ -685,6 +698,7 @@ export const useAppStore = create<AppState>((set, get) => {
       });
 
       try {
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.scan);
         // iPad photos are HEIC: the browser turns them into a JPEG first
         const upload = isHeic(file) ? await heicToJpeg(file) : file;
         const form = new FormData();
@@ -751,7 +765,7 @@ export const useAppStore = create<AppState>((set, get) => {
         }));
         await syncEngine.loadDocument(finalDoc);
       } catch (err) {
-        set({ loadError: String(err) });
+        set({ loadError: friendlyError(err) });
       } finally {
         set({ isLoadingDocument: false, loadingMessage: null });
       }
@@ -769,6 +783,7 @@ export const useAppStore = create<AppState>((set, get) => {
       });
 
       try {
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.audio);
         const form = new FormData();
         form.append("file", file, file.name);
 
@@ -794,7 +809,7 @@ export const useAppStore = create<AppState>((set, get) => {
         // populates, mirroring loadMidiFile's pattern. Fire-and-forget.
         fetchMusicXml(bufferForDoc.slice(0), doc, id).catch(console.warn);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = friendlyError(err);
         set({ loadError: msg });
       } finally {
         set({ isLoadingDocument: false, loadingMessage: null });
@@ -879,6 +894,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
       set({ isGeneratingFingering: true, loadError: null });
       try {
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.fingering);
         const res = await fetch("/api/fingering/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -927,7 +943,7 @@ export const useAppStore = create<AppState>((set, get) => {
           syncEngine.updateDocumentNotes(updatedNotes);
         }
       } catch (err) {
-        set({ loadError: String(err) });
+        set({ loadError: friendlyError(err) });
       } finally {
         set({ isGeneratingFingering: false });
       }
@@ -966,6 +982,15 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       set({ isExportingMusicXml: true, loadError: null });
       try {
+        if (STATIC_HOSTING) {
+          const xml = transposeMusicXml(
+            doc.musicXml,
+            settings.transposeSemitones,
+            settings.useFlats
+          );
+          triggerDownload(new Blob([xml], { type }), `${exportName(doc, settings)}.musicxml`);
+          return;
+        }
         const res = await fetch("/api/export/musicxml", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -984,7 +1009,7 @@ export const useAppStore = create<AppState>((set, get) => {
           `${exportName(doc, settings)}.musicxml`
         );
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = friendlyError(err);
         set({ loadError: msg });
       } finally {
         set({ isExportingMusicXml: false });
@@ -997,6 +1022,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
       set({ isExportingPdf: true, loadError: null });
       try {
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.pdf);
         const res = await fetch("/api/export/pdf", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1016,7 +1042,7 @@ export const useAppStore = create<AppState>((set, get) => {
         // Use the backend's detail verbatim - it's already worded for the user.
         // Don't prefix with "PDF export failed:" because the toast's warning icon
         // already conveys the failure state and the backend message is descriptive.
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = friendlyError(err);
         set({ loadError: msg });
       } finally {
         set({ isExportingPdf: false });
@@ -1029,6 +1055,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
       set({ isExportingMp3: true, loadError: null });
       try {
+        if (STATIC_HOSTING) throw new Error(ONLINE_UNAVAILABLE.mp3);
         // Rendered with the instrument chosen for playback, in the key played
         const { settings } = get();
         const wavBlob = await renderSongWav(doc, settings.instrument, settings.transposeSemitones);
@@ -1048,7 +1075,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const blob = await res.blob();
         triggerDownload(blob, `${exportName(doc, settings)}.mp3`);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = friendlyError(err);
         set({ loadError: msg });
       } finally {
         set({ isExportingMp3: false });
@@ -1066,7 +1093,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const wavBlob = await renderSongWav(doc, settings.instrument, settings.transposeSemitones);
         triggerDownload(wavBlob, `${exportName(doc, settings)}.wav`);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = friendlyError(err);
         set({ loadError: msg });
       } finally {
         set({ isExportingWav: false });
@@ -1733,6 +1760,15 @@ async function fetchMidiFromXml(
   doc: import("@bach-to-basics/shared").MusicDocument,
   id: string
 ): Promise<void> {
+  if (STATIC_HOSTING) {
+    try {
+      const midiBuffer = await musicXmlToMidi(xmlBytes);
+      await applyMidiToXmlDoc(midiBuffer, doc, id);
+    } catch (err) {
+      console.warn("Couldn't turn the MusicXML into notes", err);
+    }
+    return;
+  }
   const blob = new Blob([xmlBytes], { type: "application/xml" });
   const form = new FormData();
   form.append("file", blob, filename);
@@ -1741,6 +1777,14 @@ async function fetchMidiFromXml(
   if (!res.ok) return;
 
   const midiBuffer = await res.arrayBuffer();
+  await applyMidiToXmlDoc(midiBuffer, doc, id);
+}
+
+async function applyMidiToXmlDoc(
+  midiBuffer: ArrayBuffer,
+  doc: import("@bach-to-basics/shared").MusicDocument,
+  id: string
+): Promise<void> {
   const bufferForDoc = midiBuffer.slice(0);
 
   // Parse notes from the returned MIDI
@@ -1804,6 +1848,16 @@ async function fetchMusicXml(buffer: ArrayBuffer, doc: MusicDocument, _id: strin
     }
   }
 
+  if (STATIC_HOSTING) {
+    try {
+      doc.musicXml = midiDocToMusicXml(doc);
+      const { document: cur } = useAppStore.getState();
+      if (cur?.id === doc.id) useAppStore.setState({ document: { ...doc } });
+    } catch (err) {
+      console.warn("Couldn't draw the sheet music for this MIDI file", err);
+    }
+    return;
+  }
   const titleParam = encodeURIComponent(doc.title ?? "");
   const res = await fetch(`/api/transcribe/midi2musicxml?title=${titleParam}`, {
     method: "POST",
