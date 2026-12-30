@@ -1074,6 +1074,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     play: () => {
+      if ((window as unknown as { __pssPanelOpen?: boolean }).__pssPanelOpen) return;
       const { settings, status } = get();
       // Speed trainer: seed the engine's current state before play
       if (settings.speedTrainer.enabled) {

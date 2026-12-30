@@ -38,3 +38,9 @@ node tests/verify-black.mjs https://passcool17.github.io/piano-hero-37-black/
 
 - Built on [bach-to-basics](https://github.com/gigliof/bach-to-basics) (MIT License) and [Piano Hero 37](https://github.com/passcool17/bach-to-basics).
 - Visual style inspired by [Kassia](https://www.youtube.com/@Kassiapiano/videos) (visual inspiration only; no copyrighted media or audio used).
+
+## Recommended PSS-A50 settings
+
+When a built-in song opens, a small panel **Recommended PSS-A50 settings** suggests a Yamaha PSS-A50 voice (number and name), the voice button, octave `00`, master volume `13`, arpeggio off, and Motion Effect off. **OK** (or Esc) closes the panel and starts the 3-2-1 countdown. **Don't show again** hides it on later song opens; Settings → Recommended PSS-A50 settings turns it back on. The panel is shown when a song opens, not on Replay.
+
+Voice numbers and names come from the [PSS-A50 Owner's Manual](https://usa.yamaha.com/download/files/2090489), Voice List, page 14. There is no “Apply to keyboard” button: the MIDI Implementation Chart lists Program Change as recognized, but the MIDI Reference says the voice played from the keyboard is maintained and does not change.

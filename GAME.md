@@ -33,3 +33,22 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 - Optional manual theme picker pill (tap the theme badge to preview or lock a theme).
 - Subtle combo-reactive light rail intensity boost at x3 / x4 multiplier.
 - Real-device 60 fps check on Samsung Galaxy S20 FE and Yamaha PSS-A50 MIDI latency check.
+
+## Recommended PSS-A50 settings (2026-12-30)
+
+When a song opens, before the countdown, a panel recommends PSS-A50 settings for that song's mood. OK or Esc closes it and starts the countdown. “Ne plus afficher” / “Don't show again” is saved under `ph37b-pss-recommend` (separate from the original game's `b2b-settings`). Settings can turn the panel back on. It appears on song open, not on Replay.
+
+Sources (official Yamaha downloads):
+
+- Owner's Manual, English: https://usa.yamaha.com/download/files/2090489
+  - p.8: octave default `00` (range -04 to 04); master volume range 00–15, default 13.
+  - p.9: Voice buttons; press [ARPEGGIO] to turn arpeggio off (`AoF`).
+  - p.10: Motion Effect applies while [MOTION EFFECT] is held.
+  - p.14: Voice List — 001 Grand Piano, 002 Electric Piano 1, 005 Drawbar Organ, 007 Accordion, 009 Nylon Guitar, 018 Strings, 022 Orchestral Harp, 025 Flute, 028 Trumpet, 037 Warm Pad, 041 Vibraphone, 042 Marimba, with category buttons.
+- MIDI Reference: https://usa.yamaha.com/download/files/2090500
+  - p.2: Program Change can be received, “However, the Voice as played from the keyboard is maintained and does not change.”
+  - p.3: by default incoming data does not affect the panel voices.
+  - p.4: MIDI Implementation Chart, Program Change Recognized = o (0–127).
+- No “Apply to keyboard” button, because a received Program Change does not change the voice played on the keyboard.
+
+Per-song moods are in `frontend/src/utils/pssRecommendations.ts` for all 49 built-in songs. Unknown songs default to 001 Grand Piano.

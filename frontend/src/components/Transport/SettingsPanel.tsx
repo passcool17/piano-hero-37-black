@@ -1,3 +1,4 @@
+import { pssPanelEnabled, setPssPanelEnabled } from "../../utils/pssRecommendations";
 import { useAppStore } from "../../store/useAppStore";
 import { normalizeOctaveShift } from "../../utils/computerKeyboard";
 import { PssTesterDialog } from "./PssTesterDialog";
@@ -738,6 +739,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   } = useAppStore();
   const fingerEdits = countFingerEdits(doc);
   const [pssTester, setPssTester] = useState(false);
+  const [pssOn, setPssOn] = useState(() => pssPanelEnabled());
   const pssTesterRef = useRef(pssTester);
   useEffect(() => {
     pssTesterRef.current = pssTester;
@@ -974,6 +976,34 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 aria-label="Stickers"
                 onClick={() => updateSettings({ keyStickers: settings.keyStickers === false })}
               />
+            </Row>
+            <Row
+              label={
+                settingsLang() === "fr"
+                  ? "Réglages conseillés PSS-A50"
+                  : "Recommended PSS-A50 settings"
+              }
+              sublabel={
+                settingsLang() === "fr"
+                  ? "Affiche les réglages conseillés du Yamaha PSS-A50 à l’ouverture d’une chanson."
+                  : "Shows the recommended Yamaha PSS-A50 settings when a song opens."
+              }
+            >
+              <span data-testid="pss-recommend-toggle">
+                <Toggle
+                  active={pssOn}
+                  aria-label={
+                    settingsLang() === "fr"
+                      ? "Réglages conseillés PSS-A50"
+                      : "Recommended PSS-A50 settings"
+                  }
+                  onClick={() => {
+                    const next = !pssOn;
+                    setPssOn(next);
+                    setPssPanelEnabled(next);
+                  }}
+                />
+              </span>
             </Row>
             <Row
               label="Countdown click"
