@@ -140,7 +140,7 @@ describe("slow frames", () => {
     expect(syncEngine.state.status).toBe("stopped");
     expect(heroScore.state.result).not.toBeNull();
     expect(heroScore.state.result?.hits).toBe(1);
-    expect([...mem.keys()].some((k) => k.startsWith("piano-hero-gh-best-"))).toBe(true);
+    expect([...mem.keys()].some((k) => k.startsWith("ph37b-gh-best-"))).toBe(true);
   });
 
   it("does not show a tally when the player stops in the middle", () => {

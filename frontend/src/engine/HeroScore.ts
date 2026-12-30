@@ -28,8 +28,8 @@ const PERFECT_S = 0.09;
 const GOOD_S = 0.18;
 const OK_S = 0.32;
 const EARLY_WAIT_S = 0.25;
-const BEST_PREFIX = "piano-hero-gh-best-";
-const MODE_KEY = "piano-hero-play-mode";
+const BEST_PREFIX = "ph37b-gh-best-";
+const MODE_KEY = "ph37b-play-mode";
 
 export interface HeroResult {
   score: number;
@@ -171,6 +171,16 @@ class HeroScore {
       if (s.settings.activeHands !== prev.settings.activeHands) this.loadSong(true);
       this.noteAssistance();
     });
+  }
+
+  /** Visual outcome for a falling note. Listen mode counts as a hit so the crystal still shatters. */
+  noteOutcome(id: string): "hit" | "miss" | "pending" {
+    if (this.state.listen) return "hit";
+    const t = this.targets.find((x) => x.id === id);
+    if (!t) return "pending";
+    if (t.hit) return "hit";
+    if (t.missed) return "miss";
+    return "pending";
   }
 
   subscribe(fn: () => void) {

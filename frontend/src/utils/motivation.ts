@@ -17,9 +17,9 @@ export interface SongRecord {
 
 import { profileKey } from "./profiles";
 
-export const RECORDS_KEY = "piano-hero-records";
-export const DAYS_KEY = "piano-hero-days";
-export const TIERS_KEY = "piano-hero-tiers";
+export const RECORDS_KEY = "ph37b-records";
+export const DAYS_KEY = "ph37b-days";
+export const TIERS_KEY = "ph37b-tiers";
 export const DAILY_GOAL = 3;
 export const MAX_STARS_PER_SONG = 3;
 

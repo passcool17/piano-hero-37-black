@@ -42,6 +42,9 @@ async function openContext({ viewport = { width: 915, height: 412 }, reducedMoti
     delete headers["content-length"];
     await route.fulfill({ status: res.status(), headers, body });
   });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem("ph37b-pss-recommend", "0"); } catch {}
+  });
   const page = await ctx.newPage();
   page.errors = [];
   page.weatherRequests = [];
@@ -69,11 +72,16 @@ async function openSong(page, songId) {
   await btn.click();
   await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 20000 });
   await page.waitForTimeout(700);
+  const pssOk = page.locator('[data-testid="pss-recommend-ok"]');
+  if (await pssOk.isVisible().catch(() => false)) {
+    await pssOk.click();
+    await page.waitForTimeout(300);
+  }
 }
 
 async function startPlaybackPastCountdown(page) {
   const playBtn = page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first();
-  await playBtn.click();
+  await playBtn.click({ force: true });
   // Wait for countdown to finish and song to advance
   await page.waitForFunction(() => {
     const cd = document.querySelector("[data-testid=song-countdown]");
@@ -178,6 +186,12 @@ try {
         ? colorDist(handColors.left[0], handColors.right[0]) : 0;
       check("LH and RH note colours clearly differ", dist >= 80, { left: handColors.left.map(c => c.toString(16)), right: handColors.right.map(c => c.toString(16)), dist });
 
+      const pssOk = page.locator('[data-testid="pss-recommend-ok"]');
+      if (await pssOk.isVisible().catch(() => false)) {
+        await pssOk.click();
+        await page.waitForTimeout(300);
+      }
+
       // Check crisp letters at 915x412 and 412x915
       for (const [w, h] of [[412, 915], [915, 412]]) {
         await page.setViewportSize({ width: w, height: h });
@@ -187,7 +201,7 @@ try {
           const n = window.__notes;
           if (!n) return null;
           const c = n.app.canvas, r = c.getBoundingClientRect();
-          const labels = [...n.active.values()].filter((b) => b.label.visible && b.label.text);
+          const labels = [...n.active.values()].filter((b) => b.label.visible && b.label.text && b.container.alpha > 0.8 && b.container.visible);
           let best = null;
           for (const b of labels) {
             const q = b.label.getBounds();

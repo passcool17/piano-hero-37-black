@@ -20,7 +20,7 @@ const DB_VERSION = 2;
 const SESSION_STORE = "session";
 const SONGS_STORE = "songs";
 const LIBRARY_STORE = "library";
-const LAST_SONG_KEY = "lastSongId";
+const LAST_SONG_KEY = "ph37b-lastSongId";
 /** Version 1 kept only the last song, under this key of the session store */
 const V1_LAST_DOCUMENT_KEY = "lastDocument";
 

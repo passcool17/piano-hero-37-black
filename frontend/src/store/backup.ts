@@ -23,12 +23,12 @@ import {
 
 export const BACKUP_APP = "bach-to-basics";
 export const BACKUP_VERSION = 1;
-const KEY_PREFIX = "b2b-";
-const SETTINGS_KEY = "b2b-settings";
-const THEME_KEY = "b2b-theme";
-const BEST_KEY = "b2b-best-scores";
-const LOG_KEY = "b2b-practice-log";
-const DEVICE_KEY = "b2b-midi-device";
+const KEY_PREFIX = "ph37b-";
+const SETTINGS_KEY = "ph37b-settings";
+const THEME_KEY = "ph37b-theme";
+const BEST_KEY = "ph37b-best-scores";
+const LOG_KEY = "ph37b-practice-log";
+const DEVICE_KEY = "ph37b-midi-device";
 
 export interface Backup {
   app: typeof BACKUP_APP;

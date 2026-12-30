@@ -8,14 +8,14 @@
 
 - **Pure `#000000` black stage:** all weather, geolocation, and time-of-day sky code paths, settings, and network requests are removed completely.
 - **Luminous crystal aesthetics** (visually inspired by [Kassia](https://www.youtube.com/@Kassiapiano/videos)):
-  - Falling notes rendered as translucent glowing crystal bars with faceted inner highlights, crisp rims, and smoky shimmering particle trails.
+  - Falling notes rendered as cut gemstones: chamfered corners, lit walls, inner facets, and a crisp letter. On a played hit the gem breaks into a soft smoke puff and fine glowing spores that drift slowly and hang for about 2–4 seconds. Missed notes fade dim.
   - Glowing horizontal light rail above the keys with radial impact blooms, rising hot sparks, and lit pressed keys.
 - **3 rotating themes** (automatic rotation on every new song, shown in a subtle HUD badge), each preserving clear **left-hand vs right-hand** colour separation:
   1. **Gold & Ember** (_Or & Braise_) — Right hand luminous gold (`#ffd452`), left hand crimson ember (`#ff4f3d`).
   2. **Prism** (_Prisme_) — Right hand electric magenta-rose (`#ff5cd6`), left hand emerald-mint (`#2df29e`), multi-colour prismatic rail.
   3. **Cyan & Violet** — Right hand icy electric cyan (`#3cf0ff`), left hand electric violet (`#9d6bff`).
 - **Crisp falling-note letters & stickers** on high-DPR phones (Galaxy S20 FE DPR 2.625): pixel-snapped text up to 16 px with a solid 1.5 px stroke and no blur shadow.
-- **Performance & accessibility:** pooled/capped additive particle sprites (max 320), automatic particle-rate scaling on slow frames, and strict `prefers-reduced-motion` support (zero particles/trails, static glow).
+- **Performance & accessibility:** pooled/capped additive particle sprites (lingering cap 120, lowered on slow frames), automatic particle-rate scaling on slow frames, and strict `prefers-reduced-motion` support (zero particles/trails, static glow).
 
 ## Controls
 
@@ -70,3 +70,8 @@ Builds made with `PAGES_BASE` set (the GitHub Pages builds) define `VITE_STATIC_
 - Error messages no longer start with "Error:".
 
 Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, service workers allowed and blocked, `--portrait` for the PDF/photo path at 412x915). It fails on any non-GET request to the site, any 4xx/5xx response, a raw "Error:"/405 toast, or a console error.
+## Storage
+
+Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
+
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 49 songs.

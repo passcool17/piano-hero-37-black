@@ -44,7 +44,7 @@ describe("stars and crown", () => {
   });
   it("survives a broken or missing store", () => {
     const s = memory();
-    s.setItem("piano-hero-records", "{oops");
+    s.setItem("ph37b-records", "{oops");
     expect(readRecords(s)).toEqual({});
     expect(() => recordCompletion(run("a", 70, 1), SONGS, null, day(1))).not.toThrow();
   });

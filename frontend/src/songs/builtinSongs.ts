@@ -731,7 +731,7 @@ export function isWarmup(song: { id: string } | null | undefined): boolean {
   return !!song && WARMUP_SONGS.some((w) => w.id === song.id);
 }
 
-const KEY = "piano-hero-song";
+const KEY = "ph37b-song";
 
 function applyLook(_song: BuiltinSong, rotate = false): void {
   const st = useAppStore.getState();
@@ -777,7 +777,7 @@ export function syncBuiltinFromDocument(): void {
   } else if (typeof document !== "undefined") {
     document.documentElement.dataset.blackTheme = theme.id;
   }
-  window.dispatchEvent(new Event("piano-hero-song"));
+  window.dispatchEvent(new Event("ph37b-song"));
 }
 
 export function currentBuiltinSong(): BuiltinSong | null {
@@ -803,7 +803,7 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
   } catch {
     /* ignore */
   }
-  window.dispatchEvent(new Event("piano-hero-song"));
+  window.dispatchEvent(new Event("ph37b-song"));
 }
 
 /** The built-in song an open document is, by its exact title (null for the player's own files) */

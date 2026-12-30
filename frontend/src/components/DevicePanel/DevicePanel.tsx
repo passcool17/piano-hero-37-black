@@ -11,7 +11,7 @@ import { pickMidiInput, type RememberedDevice } from "../../utils/midiAutoSelect
  * Remembered so the app reconnects by itself (e.g. after a Bluetooth drop).
  * Stored as JSON { id, name }; older versions stored just the name.
  */
-const LAST_DEVICE_KEY = "b2b-midi-device";
+const LAST_DEVICE_KEY = "ph37b-midi-device";
 const rememberDevice = (dev: RememberedDevice | null) => {
   try {
     if (dev) window.localStorage.setItem(LAST_DEVICE_KEY, JSON.stringify(dev));

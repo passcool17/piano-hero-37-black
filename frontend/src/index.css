@@ -1575,3 +1575,20 @@ button[aria-label="Fermer les réglages"] {
     transition: none !important;
   }
 }
+
+/* Portrait phone: keep the settings gear fully inside the right edge. */
+@media (max-width: 480px) and (orientation: portrait) {
+  header[data-app-header] {
+    padding-left: 4px !important;
+    padding-right: 8px !important;
+    gap: 4px !important;
+  }
+  header[data-app-header] [data-header-right] {
+    gap: 4px !important;
+  }
+  header[data-app-header] [role="tab"],
+  header[data-app-header] [role="radio"] {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}

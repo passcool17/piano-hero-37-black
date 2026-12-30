@@ -59,3 +59,15 @@ Sources (official Yamaha downloads):
 - Caveat, MIDI Reference p.2: received program change can be enabled, “However, the Voice as played from the keyboard is maintained and does not change.” p.3: by default incoming data does not affect the panel voices. Not tested on the real keyboard.
 
 Per-song moods are in `frontend/src/utils/pssRecommendations.ts` for all 49 built-in songs. Unknown songs default to 001 Grand Piano.
+
+## Gemstone notes (2026-12-30)
+
+Pascal asked for notes shaped like illuminated gemstones, bursting into smoke and spore-like particles that stay suspended. Falling notes are pre-rendered cut gems (chamfered corners, lit edges, inner facets), cached by colour and variant. Length still follows duration and the gem stays aligned to its key. LH/RH theme colours stay distinct.
+
+On a played hit, or in Démo, the gem disappears into a smoke puff and fine spores that rise slowly, drift a little, and fade over about 2–4 seconds. Missed notes fade to alpha 0.28. Reduced motion: no spores or smoke, static gems.
+
+Particle cap for lingering effects is 120, scaled down when frames are slow.
+
+The PSS-A50 output match accepts the keyboard name “Digital Keyboard” (input often “Digital Keyboard MIDI 1”), not only “PSS-A50”. The long Program Change note is behind **Détails**.
+
+QA follow-ups: duplicate Open Graph tags removed; portrait settings gear kept inside 412 px; storage namespace separated from the original game.

@@ -69,7 +69,7 @@ describe("best scores", () => {
 
   it("survives corrupt storage and works without storage", () => {
     const store = memoryStore();
-    store.setItem("b2b-best-scores", "not json");
+    store.setItem("ph37b-best-scores", "not json");
     expect(recordTestResult("k", { score: 10, tempoPct: 100 }, store).isNewBest).toBe(true);
     expect(recordTestResult("k", { score: 10, tempoPct: 100 }, null)).toEqual({
       previousBest: null,

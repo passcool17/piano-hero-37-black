@@ -10,7 +10,7 @@
  * a few dozen bytes a day, so years fit.
  */
 
-export const PRACTICE_LOG_KEY = "b2b-practice-log";
+export const PRACTICE_LOG_KEY = "ph37b-practice-log";
 /** Playing the keyboard with the song paused counts this long after each note */
 export const IDLE_AFTER_NOTE_MS = 30_000;
 /** A day needs this much practice to keep the streak going */

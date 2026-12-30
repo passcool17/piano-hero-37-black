@@ -357,7 +357,7 @@ let cancelTestRun: (() => void) | null = null;
 const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
 
 /** localStorage key for persisting the user's theme choice across reloads. */
-const THEME_STORAGE_KEY = "b2b-theme";
+const THEME_STORAGE_KEY = "ph37b-theme";
 
 /**
  * Initial theme: the user's saved choice (localStorage), otherwise light.

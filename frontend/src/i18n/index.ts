@@ -1,7 +1,7 @@
 import { FR, FR_PATTERNS } from "./fr";
 
 export type Lang = "en" | "fr";
-const KEY = "piano-hero-lang";
+const KEY = "ph37b-lang";
 
 /** French by default (Pascal reads French); "?lang=en" or the FR/EN button switches. */
 export function currentLang(): Lang {

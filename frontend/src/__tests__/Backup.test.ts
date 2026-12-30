@@ -38,7 +38,7 @@ describe("reading a backup file", () => {
     app: BACKUP_APP,
     version: 1,
     exportedAt: "2026-12-07T10:00:00Z",
-    storage: { "b2b-theme": "dark" },
+    storage: { "ph37b-theme": "dark" },
     songs: [],
     lastSongId: null,
   };

@@ -16,7 +16,7 @@ import { readRecords } from "../utils/motivation";
 import { currentLang } from "../i18n";
 import { PROFILE_EVENT } from "../utils/profiles";
 
-const FILTER_KEY = "piano-hero-level";
+const FILTER_KEY = "ph37b-level";
 function readFilter(): LevelFilter {
   try {
     const v = localStorage.getItem(FILTER_KEY);
@@ -213,8 +213,8 @@ export function SongSwitcher() {
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     const f = () => force((n) => n + 1);
-    window.addEventListener("piano-hero-song", f);
-    return () => window.removeEventListener("piano-hero-song", f);
+    window.addEventListener("ph37b-song", f);
+    return () => window.removeEventListener("ph37b-song", f);
   }, []);
   useEffect(() => {
     if (!menu) return;
@@ -292,7 +292,7 @@ export function SongSwitcher() {
       <button
         onClick={() => {
           try {
-            localStorage.removeItem("piano-hero-song");
+            localStorage.removeItem("ph37b-song");
           } catch {
             /* ignore */
           }

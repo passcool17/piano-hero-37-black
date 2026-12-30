@@ -13,6 +13,8 @@ import type { SustainRange } from "@bach-to-basics/shared";
 import { useAppStore } from "../../store/useAppStore";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
 import { blackThemeAt, blackNoteColor, type BlackTheme } from "../../utils/blackThemes";
+import { crystalCanvas, crystalVariant } from "./crystalTextures";
+import { heroScore } from "../../engine/HeroScore";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -172,7 +174,12 @@ const labelWidthCache = new Map<string, number>();
 
 class NoteBar {
   container: PIXI.Container;
-  private bg: PIXI.Graphics;
+  bg: PIXI.Graphics;
+  crystal: PIXI.Sprite;
+  glint: PIXI.Sprite;
+  crystalUsed = false;
+  shattered = false;
+  missedDim = false;
   private glow: PIXI.Graphics; // Clavier look: soft halo around the block
   private flash: PIXI.Graphics; // Clavier look: bright leading edge at the strike line
   /** Seconds since this bar reached the strike line (-1: not yet) */
@@ -191,6 +198,12 @@ class NoteBar {
   constructor() {
     this.container = new PIXI.Container();
     this.bg = new PIXI.Graphics();
+    this.crystal = new PIXI.Sprite(PIXI.Texture.EMPTY);
+    this.crystal.visible = false;
+    this.glint = new PIXI.Sprite(PIXI.Texture.WHITE);
+    this.glint.blendMode = "add";
+    this.glint.alpha = 0;
+    this.glint.visible = false;
     this.glow = new PIXI.Graphics();
     this.flash = new PIXI.Graphics();
     this.flash.blendMode = "add";
@@ -208,7 +221,7 @@ class NoteBar {
     });
     this.label.anchor.set(0.5, 0.5);
     this.label.roundPixels = true;
-    this.container.addChild(this.glow, this.bg, this.flash, this.label);
+    this.container.addChild(this.glow, this.bg, this.crystal, this.glint, this.flash, this.label);
     this.container.visible = false;
   }
 
@@ -239,6 +252,32 @@ class NoteBar {
     const r = Math.min(cornerRadius, barWidth * 0.25);
     this.bg.clear();
     this.glow.clear();
+    this.shattered = false;
+    this.missedDim = false;
+    this.crystalUsed = false;
+    this.crystal.visible = false;
+    this.glint.visible = false;
+    if (CLAVIER_LOOK) {
+      const variant = crystalVariant(note.midi, note.startSeconds);
+      const tex = crystalTexture(baseColor, variant);
+      this.crystal.texture = tex;
+      this.crystal.width = barWidth;
+      this.crystal.height = barHeight;
+      this.crystal.visible = true;
+      this.crystal.alpha = 1;
+      this.crystalUsed = true;
+      this.bg.visible = false;
+      this.glint.texture = PIXI.Texture.WHITE;
+      this.glint.width = Math.max(2, barWidth * 0.18);
+      this.glint.height = Math.max(6, Math.min(barHeight * 0.35, 28));
+      this.glint.tint = 0xffffff;
+      this.glint.alpha = 0.28;
+      this.glint.visible = true;
+      this.glint.x = barWidth * 0.18;
+      this.glint.y = barHeight * 0.12;
+    } else {
+      this.bg.visible = true;
+    }
     if (CLAVIER_LOOK) {
       // Soft halo: a few expanding rounded rectangles with low alpha.
       const layers: Array<[number, number]> = [
@@ -426,7 +465,17 @@ class NoteBar {
   }
 }
 
-type ParticleKind = "spark" | "ember" | "bokeh";
+const crystalTexCache = new Map<string, PIXI.Texture>();
+function crystalTexture(color: number, variant: number): PIXI.Texture {
+  const key = color + ":" + variant;
+  const cached = crystalTexCache.get(key);
+  if (cached) return cached;
+  const tex = PIXI.Texture.from(crystalCanvas(color, variant));
+  crystalTexCache.set(key, tex);
+  return tex;
+}
+
+type ParticleKind = "spark" | "ember" | "bokeh" | "smoke" | "spore";
 interface Particle {
   x: number;
   y: number;
@@ -460,6 +509,10 @@ function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
   } else if (kind === "ember") {
     g.addColorStop(0, "rgba(255,255,255,0.95)");
     g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+  } else if (kind === "smoke") {
+    g.addColorStop(0, "rgba(255,255,255,0.28)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.12)");
     g.addColorStop(1, "rgba(255,255,255,0)");
   } else {
     g.addColorStop(0, "rgba(255,255,255,0.38)");
@@ -532,6 +585,9 @@ export class FallingNotesRenderer {
   private ewmaFrameMs = 16.7;
   private particleScale = 1;
   public totalParticlesSpawned = 0;
+  public smokeSpawned = 0;
+  public sporeSpawned = 0;
+  public shatterCount = 0;
 
   private adaptResolution() {
     const now = performance.now();
@@ -692,6 +748,8 @@ export class FallingNotesRenderer {
         spark: makeGlowTexture("spark"),
         ember: makeGlowTexture("ember"),
         bokeh: makeGlowTexture("bokeh"),
+        smoke: makeGlowTexture("smoke"),
+        spore: makeGlowTexture("spark"),
       };
       this.drawSky();
     }
@@ -856,6 +914,75 @@ export class FallingNotesRenderer {
     }
   }
 
+  /** Crystal shatters into sparks and rising smoke when a played note reaches the keys. */
+  private shatterCrystal(bar: NoteBar, cx: number, cy: number, noteW: number, color: number) {
+    bar.shattered = true;
+    this.shatterCount += 1;
+    bar.crystal.visible = false;
+    bar.glint.visible = false;
+    bar.bg.visible = false;
+    if (this.reduceMotion) {
+      bar.container.alpha = 0;
+      return;
+    }
+    this.spawnSpores(cx, cy, noteW, color);
+    this.spawnSmoke(cx, cy, noteW, color);
+    this.addBloom(cx, noteW, color);
+  }
+
+  /** Fine glowing spores that drift slowly and hang for about 2-4 seconds. */
+  private spawnSpores(cx: number, cy: number, noteW: number, color: number) {
+    if (this.reduceMotion) return;
+    const n = Math.max(4, Math.round((10 + Math.floor(Math.random() * 5)) * this.particleScale));
+    const lit = mixColor(color, 0xffffff, 0.55);
+    for (let i = 0; i < n; i++) {
+      const seconds = 2.2 + Math.random() * 1.6;
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW * 0.9,
+        y: cy - Math.random() * 6,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: -(0.12 + Math.random() * 0.22),
+        size: 5 + Math.random() * 4,
+        life: 1,
+        decay: 1 / (seconds * 60),
+        gravity: -0.002,
+        color: Math.random() < 0.35 ? 0xffffff : lit,
+        kind: "spore",
+        phase: Math.random() * 6.28,
+        curl: 0.18 + Math.random() * 0.22,
+      });
+    }
+    this.sporeSpawned += n;
+    this.trimParticles(this.lingeringCap());
+  }
+
+  private lingeringCap() {
+    return Math.max(24, Math.round(120 * this.particleScale));
+  }
+
+  private spawnSmoke(cx: number, cy: number, noteW: number, color: number) {
+    if (this.reduceMotion) return;
+    const n = Math.max(2, Math.round((3 + Math.floor(Math.random() * 2)) * this.particleScale));
+    for (let i = 0; i < n; i++) {
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW,
+        y: cy - 2 - Math.random() * 6,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: -(0.08 + Math.random() * 0.12),
+        size: 26 + Math.random() * 18,
+        life: 1,
+        decay: 1 / ((2.6 + Math.random() * 1.2) * 60),
+        gravity: -0.004,
+        color: mixColor(color, 0xffffff, 0.35),
+        kind: "smoke",
+        phase: Math.random() * 6.28,
+        curl: 0.22,
+      });
+    }
+    this.smokeSpawned += n;
+    this.trimParticles(this.lingeringCap());
+  }
+
   /** Burst of dots shooting sideways from the note's left & right edges at impact. */
   private spawnBurst(cx: number, cy: number, noteW: number, color: number) {
     if (this.reduceMotion) return;
@@ -884,70 +1011,6 @@ export class FallingNotesRenderer {
    * Clavier look: layered burst when a note lands - tiny bright hot sparks,
    * medium drifting embers and a few soft bokeh specks, all rising.
    */
-  private spawnSparks(cx: number, cy: number, noteW: number, color: number) {
-    if (this.reduceMotion) return;
-    const sc = this.particleScale;
-    const hot = mixColor(color, 0xffffff, 0.72);
-    const warm = mixColor(color, 0xffffff, 0.35);
-    // Hot crystal sparks rising from key strike
-    const nSpark = Math.max(3, Math.round((14 + Math.floor(Math.random() * 6)) * sc));
-    for (let i = 0; i < nSpark; i++) {
-      const up = Math.random() < 0.78;
-      this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 0.9,
-        y: cy - Math.random() * 3,
-        vx: (Math.random() - 0.5) * (up ? 2.4 : 4.8),
-        vy: up ? -(2.4 + Math.random() * 4.8) : -(0.4 + Math.random() * 1.5),
-        size: 3 + Math.random() * 3.5,
-        life: 1.0,
-        decay: 0.024 + Math.random() * 0.016,
-        gravity: 0.065,
-        color: Math.random() < 0.38 ? 0xffffff : hot,
-        kind: "spark",
-        phase: Math.random() * 6.28,
-        curl: 0.04,
-      });
-    }
-    // Shimmering embers curling upward
-    const nEmber = Math.max(2, Math.round((7 + Math.floor(Math.random() * 4)) * sc));
-    for (let i = 0; i < nEmber; i++) {
-      this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW,
-        y: cy - Math.random() * 4,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: -(0.85 + Math.random() * 1.7),
-        size: 7 + Math.random() * 5,
-        life: 1.0,
-        decay: 0.01 + Math.random() * 0.006,
-        gravity: 0.003,
-        color: warm,
-        kind: "ember",
-        phase: Math.random() * 6.28,
-        curl: 0.28 + Math.random() * 0.32,
-      });
-    }
-    // Smoky luminous bokeh plume
-    const nBokeh = Math.max(1, Math.round((2 + Math.floor(Math.random() * 2)) * sc));
-    for (let i = 0; i < nBokeh; i++) {
-      this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 1.3,
-        y: cy - 4 - Math.random() * 10,
-        vx: (Math.random() - 0.5) * 0.55,
-        vy: -(0.28 + Math.random() * 0.45),
-        size: 22 + Math.random() * 16,
-        life: 1.0,
-        decay: 0.011 + Math.random() * 0.005,
-        gravity: 0,
-        color: mixColor(color, 0xffffff, 0.18),
-        kind: "bokeh",
-        phase: Math.random() * 6.28,
-        curl: 0.15,
-      });
-    }
-    this.totalParticlesSpawned += nSpark + nEmber + nBokeh;
-    this.trimParticles(320);
-  }
-
   private trimParticles(maxCount: number) {
     if (this.particles.length <= maxCount) return;
     const excess = this.particles.splice(0, this.particles.length - maxCount);
@@ -980,7 +1043,7 @@ export class FallingNotesRenderer {
       curl: isSmoke ? 0.16 : 0.08,
     });
     this.totalParticlesSpawned += 1;
-    this.trimParticles(320);
+    this.trimParticles(this.lingeringCap());
   }
 
   private triggerFlash(cx: number, cy: number, w: number, color: number) {
@@ -1078,6 +1141,25 @@ export class FallingNotesRenderer {
     }
   }
 
+  crystalDebug() {
+    const bars = [...this.active.values()];
+    return {
+      crystalNotes: bars.filter((b) => b.crystalUsed && b.crystal.visible).length,
+      shattered: this.shatterCount,
+      smokeSpawned: this.smokeSpawned,
+      particles: this.particles.length,
+      particleCap: this.lingeringCap(),
+      sporeSpawned: this.sporeSpawned,
+      smokeAlive: this.particles.filter((p) => p.kind === "smoke").length,
+      sparkAlive: this.particles.filter((p) => p.kind === "spark").length,
+      missedDim: bars.filter((b) => b.missedDim).length,
+      minMissAlpha: bars
+        .filter((b) => b.missedDim)
+        .reduce((m, b) => Math.min(m, b.container.alpha), 1),
+      pooledSprites: this.spritePool.length,
+    };
+  }
+
   /** How many notes are on the stage. */
   get noteCount() {
     return this.active.size;
@@ -1110,18 +1192,39 @@ export class FallingNotesRenderer {
         bar.container.alpha = dim ? 0.28 : 1;
       }
 
-      // ── Impact effect ───────────────────────────────────────────────────────
-      if (!bar.impactFired && impactStyle !== "off") {
-        if (bar.container.y + barHeight >= hitY - 2) {
-          bar.impactFired = true;
-          const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
-          const cx = bar.container.x + bw * 0.5;
-          if (impactStyle === "bloom") this.triggerFlash(cx, hitY - 4, bw * 0.8, bar.baseColor);
-          if (CLAVIER_LOOK) this.spawnSparks(cx, hitY - 2, bw, bar.baseColor);
-          if (CLAVIER_LOOK) this.addBloom(cx, bw, bar.baseColor);
-          else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
-          // "trail" is handled continuously below
+      // ── Crystal hit / miss at the keyboard line ─────────────────────────────
+      const reached = bar.container.y + barHeight >= hitY - 2;
+      const outcome = bar.note ? heroScore.noteOutcome(bar.note.id) : "pending";
+      if (reached && outcome === "miss" && !bar.shattered) {
+        bar.missedDim = true;
+      }
+      if (!bar.impactFired && impactStyle !== "off" && reached && outcome !== "miss") {
+        if (outcome === "hit" || !bar.missedDim) {
+          // Wait for a late hit until the miss window closes; pending notes stay whole.
+          if (outcome === "hit") {
+            bar.impactFired = true;
+            const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
+            const cx = bar.container.x + bw * 0.5;
+            if (impactStyle === "bloom") this.triggerFlash(cx, hitY - 4, bw * 0.8, bar.baseColor);
+            if (CLAVIER_LOOK) this.shatterCrystal(bar, cx, hitY - 2, bw, bar.baseColor);
+            else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
+          }
         }
+      }
+      if (bar.missedDim && !bar.shattered) {
+        bar.container.alpha = Math.min(bar.container.alpha, 0.28);
+      }
+      if (bar.shattered) {
+        bar.crystal.visible = false;
+        bar.glint.visible = false;
+        bar.container.visible = false;
+      } else if (bar.crystalUsed && !this.reduceMotion) {
+        const span = Math.max(8, barHeight - 8);
+        bar.glint.visible = true;
+        bar.glint.y = 4 + ((currentSeconds * 28 + bar.note.midi * 3) % span);
+        bar.glint.alpha = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(currentSeconds * 5 + bar.note.midi));
+      } else if (bar.crystalUsed) {
+        bar.glint.visible = false;
       }
 
       // ── Kassia smoky shimmer trails on falling crystal bars ──────────────────
@@ -1519,9 +1622,9 @@ export class FallingNotesRenderer {
       const fade = (1 - t) * (1 - t);
       b.glow.tint = b.color;
       b.glow.x = b.x;
-      b.glow.y = y - 2;
-      b.glow.width = b.w * (3.2 + t * 1.6);
-      b.glow.height = b.w * (1.6 + t * 0.8);
+      b.glow.y = y - 10 - t * 18;
+      b.glow.width = b.w * (2.6 + t * 1.2);
+      b.glow.height = b.w * (2.8 + t * 2.2);
       b.glow.alpha = 0.75 * fade;
       b.core.tint = mixColor(b.color, 0xffffff, 0.7);
       b.core.x = b.x;

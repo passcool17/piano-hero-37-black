@@ -2388,7 +2388,7 @@ const MetronomeIcon = () => (
 
 function settingsLang(): string {
   try {
-    return window.localStorage.getItem("piano-hero-lang") || document.documentElement.lang || "en";
+    return window.localStorage.getItem("ph37b-lang") || document.documentElement.lang || "en";
   } catch {
     return document.documentElement.lang || "en";
   }

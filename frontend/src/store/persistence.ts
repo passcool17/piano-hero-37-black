@@ -12,9 +12,9 @@
 import type { MusicDocument } from "@bach-to-basics/shared";
 import type { AppSettings } from "./useAppStore";
 
-const SETTINGS_KEY = "b2b-settings";
+const SETTINGS_KEY = "ph37b-settings";
 /** Every localStorage key the app owns starts with this */
-const KEY_PREFIX = "b2b-";
+const KEY_PREFIX = "ph37b-";
 
 /** Set by clearAllData: a save still pending must not write anything back. */
 let cleared = false;
@@ -94,7 +94,7 @@ export function saveSettings(settings: AppSettings): void {
 // ── Songs (IndexedDB) ─────────────────────────────────────────────────────────
 // The song library lives in IndexedDB; see library.ts.
 
-export const DB_NAME = "bach-to-basics";
+export const DB_NAME = "piano-hero-37-black";
 
 /** A song worth keeping: fully imported (has notes to play). */
 export function isRestorable(doc: MusicDocument | null): doc is MusicDocument {

@@ -545,7 +545,7 @@ export function HeroResults() {
     heroScore.dismissResult();
     useAppStore.getState().stop();
     try {
-      localStorage.removeItem("piano-hero-song");
+      localStorage.removeItem("ph37b-song");
     } catch {
       /* ignore */
     }

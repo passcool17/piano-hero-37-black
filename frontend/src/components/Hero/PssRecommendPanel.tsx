@@ -33,6 +33,7 @@ const T = {
     sent: "Messages envoyés au PSS-A50.",
     noOutput: "Aucun PSS-A50 branché en MIDI.",
     plugged: "Clavier MIDI détecté. Touchez Appliquer au clavier.",
+    details: "Détails",
     unsupported: "Ce navigateur ne permet pas le MIDI.",
     error: "Envoi MIDI impossible.",
   },
@@ -56,6 +57,7 @@ const T = {
     sent: "Messages sent to the PSS-A50.",
     noOutput: "No PSS-A50 MIDI output found.",
     plugged: "MIDI keyboard detected. Tap Apply to keyboard.",
+    details: "Details",
     unsupported: "This browser does not support MIDI.",
     error: "Could not send MIDI.",
   },
@@ -68,6 +70,7 @@ export function PssRecommendPanel() {
   const [songId, setSongId] = useState<string | null>(null);
   const okRef = useRef<HTMLButtonElement>(null);
   const [applyMsg, setApplyMsg] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const lang = currentLang() === "fr" ? "fr" : "en";
   const t = T[lang];
 
@@ -79,8 +82,8 @@ export function PssRecommendPanel() {
       setOpen(show);
       (window as unknown as { __pssPanelOpen?: boolean }).__pssPanelOpen = show;
     };
-    window.addEventListener("piano-hero-song", onSong);
-    return () => window.removeEventListener("piano-hero-song", onSong);
+    window.addEventListener("ph37b-song", onSong);
+    return () => window.removeEventListener("ph37b-song", onSong);
   }, []);
 
   useEffect(() => {
@@ -206,12 +209,34 @@ export function PssRecommendPanel() {
             <dd style={{ margin: 0 }}>{t.motionHint}</dd>
           </dl>
           <p style={{ margin: "8px 0 6px", fontSize: 12, color: "#a1a1aa" }}>{t.note}</p>
-          <p
-            data-testid="pss-recommend-pc-note"
-            style={{ margin: "0 0 10px", fontSize: 12, color: "#d4d4d8" }}
+          <button
+            type="button"
+            data-testid="pss-recommend-details"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((v) => !v)}
+            style={{
+              display: "block",
+              margin: "0 0 6px",
+              padding: "4px 0",
+              border: "none",
+              background: "transparent",
+              color: "#ffd452",
+              fontWeight: 700,
+              fontFamily: "inherit",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
           >
-            {t.applyHint}
-          </p>
+            {t.details}
+          </button>
+          {detailsOpen && (
+            <p
+              data-testid="pss-recommend-pc-note"
+              style={{ margin: "0 0 10px", fontSize: 12, color: "#d4d4d8" }}
+            >
+              {t.applyHint}
+            </p>
+          )}
           {applyMsg && (
             <p
               role="status"

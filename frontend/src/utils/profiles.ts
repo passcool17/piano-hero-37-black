@@ -12,8 +12,8 @@ interface KeyValueStore {
 
 export type ProfileId = "pascal" | "camille";
 export const PROFILES: ProfileId[] = ["pascal", "camille"];
-export const PROFILE_KEY = "piano-hero-profile";
-export const PROFILE_EVENT = "piano-hero-profile";
+export const PROFILE_KEY = "ph37b-profile";
+export const PROFILE_EVENT = "ph37b-profile";
 export const PROFILE_LABEL: Record<ProfileId, string> = { pascal: "Pascal", camille: "Camille" };
 
 function store(s?: KeyValueStore | null): KeyValueStore | null {

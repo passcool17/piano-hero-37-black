@@ -7,7 +7,7 @@
  */
 import type { NoteEvent } from "@bach-to-basics/shared";
 
-const STORAGE_KEY = "b2b-best-scores";
+const STORAGE_KEY = "ph37b-best-scores";
 
 export interface BestScore {
   score: number;
