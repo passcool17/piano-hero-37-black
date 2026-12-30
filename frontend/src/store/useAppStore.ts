@@ -3,6 +3,7 @@ import { localizedSongTitle } from "../songs/songTitles";
 import { TUNING_CENTS_432 } from "../engine/AudioEngine";
 import { create } from "zustand";
 import { syncEngine } from "../engine/SyncEngine";
+import { blackThemeAt, nextBlackThemeIndex, type BlackTheme } from "../utils/blackThemes";
 import bus from "../engine/EventBus";
 import type {
   MusicDocument,
@@ -130,11 +131,6 @@ export interface AppSettings {
   computerKeyboardOctave: number;
   /** Next key glow: softly light the upcoming key ~0.5 s before the note lands (off by default) */
   nextKeyGlow: boolean;
-  /** Live sky behind the falling notes: time of day + weather of the chosen place */
-  liveSky: boolean;
-  skyPlaceName: string;
-  skyPlaceLat: number;
-  skyPlaceLon: number;
   activeHands: Set<"left" | "right">;
   volume: number; // 0-1
   /** Level of the song's own playback (backing track), 0-1; played notes stay at full level */
@@ -265,6 +261,9 @@ export interface AppState {
 
   // ── Settings ─────────────────────────────────────────────────────────────
   settings: AppSettings;
+  blackThemeIndex: number;
+  blackSongsStarted: number;
+  rotateBlackTheme: () => BlackTheme;
 
   // ── MIDI device ──────────────────────────────────────────────────────────
   midiDeviceName: string | null;
@@ -384,8 +383,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   volume: 0.8,
   backingTrackVolume: 0.57,
   noteFilter: "all",
-  colorTheme: "cascade",
-  customColors: { leftHand: "#9333ea", rightHand: "#22d3ee", unknown: "#a855f7" },
+  colorTheme: "custom",
+  customColors: { leftHand: "#ff4f3d", rightHand: "#ffd452", unknown: "#ffb347" },
   layoutMode: "falling",
   metronomeEnabled: false,
   // ── New defaults ──────────────────────────────────────────────────────────
@@ -399,14 +398,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showMeasureNums: true,
   transposeSemitones: 0,
   advancedControls: false,
-  liveSky: true,
   computerKeyboard: false,
   keyStickers: true,
   computerKeyboardOctave: 0,
   nextKeyGlow: false,
-  skyPlaceName: "Québec",
-  skyPlaceLat: 46.8139,
-  skyPlaceLon: -71.208,
   speedTrainer: { enabled: false, startPct: 60, endPct: 100, stepPct: 5, currentPct: 60 },
   countInBars: 0,
   countdownClick: true,
@@ -507,6 +502,32 @@ export const useAppStore = create<AppState>((set, get) => {
     loopEnd: null,
     waitMode: false,
     settings: loadSettings(DEFAULT_SETTINGS),
+    blackThemeIndex: 0,
+    blackSongsStarted: 0,
+    rotateBlackTheme: () => {
+      const cur = get();
+      const idx = cur.blackSongsStarted === 0 ? 0 : nextBlackThemeIndex(cur.blackThemeIndex);
+      const theme = blackThemeAt(idx);
+      set({
+        blackThemeIndex: idx,
+        blackSongsStarted: cur.blackSongsStarted + 1,
+        settings: {
+          ...cur.settings,
+          colorTheme: "custom",
+          customColors: {
+            leftHand: theme.leftHex,
+            rightHand: theme.rightHex,
+            unknown: theme.unknownHex,
+          },
+          showHandColors: true,
+          theme: "dark",
+        },
+      });
+      if (typeof document !== "undefined") {
+        document.documentElement.dataset.blackTheme = theme.id;
+      }
+      return theme;
+    },
     midiDeviceName: null,
     midiEnabled: false,
     midiProblem: null,

@@ -10,9 +10,9 @@ import type {
   ImpactStyle,
 } from "../../store/useAppStore";
 import type { SustainRange } from "@bach-to-basics/shared";
-import { lighten, hexToNum } from "../../utils/colorUtils";
 import { useAppStore } from "../../store/useAppStore";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
+import { blackThemeAt, blackNoteColor, type BlackTheme } from "../../utils/blackThemes";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -24,9 +24,6 @@ const POOL_SIZE = 1200;
 // Clavier look (reference video dg1lmBe0S-M): black starry background, glowing rounded
 // blocks, glow and sparks at impact, luminous line above the keys, crescent moon.
 const CLAVIER_LOOK = true;
-// Live sky (time of day + weather) drawn on a canvas behind: hide the black sky.
-const liveSkyOn = () =>
-  typeof document !== "undefined" && document.documentElement.dataset.liveSky === "1";
 
 function isWhite(midi: number) {
   return !isBlackKey(midi);
@@ -44,94 +41,6 @@ const WHITE_OFFSET = whiteKeyIndex[MIDI_MIN];
 for (let m = FULL_MIN; m <= FULL_MAX; m++) whiteKeyIndex[m] -= WHITE_OFFSET;
 let TOTAL_WHITE_KEYS = 0;
 for (let m = MIDI_MIN; m <= MIDI_MAX; m++) if (isWhite(m)) TOTAL_WHITE_KEYS++;
-
-// ── Theme palette ─────────────────────────────────────────────────────────────
-// Each theme has: left hand, right hand, unknown, and black-key variant (slightly lighter)
-interface ThemePalette {
-  left: number;
-  right: number;
-  unknown: number;
-  leftBlack: number;
-  rightBlack: number;
-  unknownBlack: number;
-}
-
-const THEMES: Record<Exclude<ColorTheme, "custom">, ThemePalette> = {
-  violet: {
-    left: 0x7c3aed,
-    right: 0x8b5cf6,
-    unknown: 0x8b5cf6,
-    leftBlack: 0xa78bfa,
-    rightBlack: 0xc4b5fd,
-    unknownBlack: 0xc4b5fd,
-  },
-  classic: {
-    left: 0x2563eb,
-    right: 0xdc2626,
-    unknown: 0x7c3aed,
-    leftBlack: 0x60a5fa,
-    rightBlack: 0xf87171,
-    unknownBlack: 0xa78bfa,
-  },
-  ocean: {
-    left: 0x0284c7,
-    right: 0x06b6d4,
-    unknown: 0x0ea5e9,
-    leftBlack: 0x38bdf8,
-    rightBlack: 0x67e8f9,
-    unknownBlack: 0x7dd3fc,
-  },
-  forest: {
-    left: 0x15803d,
-    right: 0x16a34a,
-    unknown: 0x22c55e,
-    leftBlack: 0x4ade80,
-    rightBlack: 0x86efac,
-    unknownBlack: 0xbbf7d0,
-  },
-  cascade: {
-    left: 0x9333ea,
-    right: 0x22d3ee,
-    unknown: 0xa855f7,
-    leftBlack: 0xb06af5,
-    rightBlack: 0x4dd5ec,
-    unknownBlack: 0xb87af8,
-  },
-};
-
-/** Build a ThemePalette from three base hex colors (black-key variants auto-lightened). */
-function paletteFromCustom(c: CustomColors): ThemePalette {
-  const l = hexToNum(c.leftHand);
-  const r = hexToNum(c.rightHand);
-  const u = hexToNum(c.unknown);
-  return {
-    left: l,
-    right: r,
-    unknown: u,
-    leftBlack: lighten(l, 1.55),
-    rightBlack: lighten(r, 1.55),
-    unknownBlack: lighten(u, 1.55),
-  };
-}
-
-function noteColor(
-  note: NoteEvent,
-  showHandColors: boolean,
-  theme: ColorTheme,
-  customColors?: CustomColors
-): number {
-  const pal =
-    theme === "custom" && customColors
-      ? paletteFromCustom(customColors)
-      : THEMES[theme as Exclude<ColorTheme, "custom">];
-  const black = isBlackKey(note.midi);
-  if (!showHandColors || note.hand === "unknown") {
-    return black ? pal.unknownBlack : pal.unknown;
-  }
-  if (note.hand === "left") return black ? pal.leftBlack : pal.left;
-  if (note.hand === "right") return black ? pal.rightBlack : pal.right;
-  return black ? pal.unknownBlack : pal.unknown;
-}
 
 // ── Gradient helpers ──────────────────────────────────────────────────────────
 /**
@@ -350,25 +259,45 @@ class NoteBar {
       // Neon glass: translucent gradient core (lighter, glassy top, deeper foot),
       // crisp bright rim, and a thin inner sheen near the top.
       const rad = Math.min(r, barWidth * 0.25);
-      if (liveSkyOn()) {
-        // Dark outline + soft drop shadow: keeps blue/yellow bars crisp on a bright day sky
-        this.bg.roundRect(-3, -1.5, barWidth + 6, barHeight + 6, rad + 3);
-        this.bg.fill({ color: 0x000000, alpha: 0.22 });
-        this.bg.roundRect(-1.8, -1.8, barWidth + 3.6, barHeight + 3.6, rad + 1.8);
-        this.bg.fill({ color: 0x05080f, alpha: 0.85 });
-      }
+      // Kassia crystal gem bar: luminous translucent body, faceted inner sheen,
+      // micro-crystal sparkles baked once on configure (zero per-frame cost), crisp rim.
       this.bg.roundRect(0, 0, barWidth, barHeight, rad);
       this.bg.fill(gradient);
-      this.bg.alpha = 1;
-      if (barWidth > 8 && barHeight > 10) {
-        this.bg.roundRect(2.5, 2, barWidth - 5, Math.min(barHeight * 0.22, 6), rad * 0.6);
-        this.bg.fill({ color: 0xffffff, alpha: 0.28 });
-        const cw = Math.max(2, barWidth * 0.22);
-        this.bg.roundRect((barWidth - cw) / 2, barHeight * 0.2, cw, barHeight * 0.62, cw / 2);
-        this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.55), alpha: 0.35 });
+      this.bg.alpha = 0.94;
+      if (barWidth > 7 && barHeight > 9) {
+        // Top crystal bevel highlight
+        this.bg.roundRect(
+          2,
+          1.5,
+          barWidth - 4,
+          Math.min(barHeight * 0.22, 6),
+          Math.max(1, rad * 0.5)
+        );
+        this.bg.fill({ color: 0xffffff, alpha: 0.42 });
+        // Luminous inner crystal core spine
+        const cw = Math.max(2, barWidth * 0.26);
+        this.bg.roundRect((barWidth - cw) / 2, barHeight * 0.14, cw, barHeight * 0.72, cw / 2);
+        this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.68), alpha: 0.42 });
+        // Micro-crystal particle specks inside the gem (kept clear of the center letter zone for crisp readability)
+        const nSpecks = Math.min(8, Math.max(2, Math.floor(barHeight / 18)));
+        let seed =
+          (note.midi * 7919 + Math.round(note.startSeconds * 100) * 104729) & 0x7fffffff || 17;
+        for (let i = 0; i < nSpecks; i++) {
+          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+          const edge = (seed & 1) === 0;
+          const sx = edge
+            ? 2.2 + ((seed % 200) / 200) * 2.5
+            : Math.max(2.2, barWidth - 2.2 - ((seed % 200) / 200) * 2.5);
+          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+          const sy = 3 + ((seed % 1000) / 1000) * Math.max(1, barHeight - 6);
+          if (Math.abs(sy - barHeight * 0.5) < 10 && barWidth < 22) continue;
+          const sr = 0.7 + ((seed % 100) / 100) * 0.9;
+          this.bg.circle(sx, sy, sr);
+          this.bg.fill({ color: 0xffffff, alpha: 0.45 });
+        }
       }
       this.bg.roundRect(0, 0, barWidth, barHeight, rad);
-      this.bg.stroke({ width: 1.6, color: mixColor(baseColor, 0xffffff, 0.8), alpha: 0.95 });
+      this.bg.stroke({ width: 1.5, color: mixColor(baseColor, 0xffffff, 0.82), alpha: 0.96 });
       // leading-edge flash shape (shown when the bar touches the strike line)
       this.flash.clear();
       const fh = Math.min(7, Math.max(3, barHeight * 0.3));
@@ -581,6 +510,8 @@ export interface FallingNotesOptions {
   showSustainedNotes?: boolean;
   /** True when the app is in dark mode - used to choose hit-line and beat-line colors */
   darkMode?: boolean;
+  /** Active rotating Black theme index (0..2) */
+  blackThemeIndex?: number;
 }
 
 /** Large note areas are limited; phone-sized areas keep their native sharpness. */
@@ -598,11 +529,18 @@ export class FallingNotesRenderer {
   private frameLast = 0;
   private frameElapsed = 0;
   private frameCount = 0;
+  private ewmaFrameMs = 16.7;
+  private particleScale = 1;
+  public totalParticlesSpawned = 0;
 
   private adaptResolution() {
     const now = performance.now();
     const dt = this.frameLast ? now - this.frameLast : 0;
     this.frameLast = now;
+    if (dt > 0 && dt < 200) {
+      this.ewmaFrameMs = this.ewmaFrameMs * 0.9 + dt * 0.1;
+      this.particleScale = this.ewmaFrameMs > 30 ? 0.25 : this.ewmaFrameMs > 22 ? 0.5 : 1;
+    }
     const { width, height } = this.opts;
     if (
       width * height < 350_000 ||
@@ -663,8 +601,6 @@ export class FallingNotesRenderer {
   }> = [];
   private bloomLayer!: PIXI.Container;
   private starLayer!: PIXI.Container;
-  private stars: Array<{ s: PIXI.Sprite; base: number; speed: number; phase: number }> = [];
-  private skyTime = 0;
   private reduceMotion =
     typeof window !== "undefined" &&
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -701,7 +637,7 @@ export class FallingNotesRenderer {
       // colour at alpha 0 gets ADDED to the page behind (a 0x050509 here made
       // the falling-notes area visibly lighter than the sheet, more so on iPad).
       backgroundColor: 0x000000,
-      backgroundAlpha: CLAVIER_LOOK && !liveSkyOn() ? 1 : 0,
+      backgroundAlpha: 1,
       antialias: true,
       resolution: notesResolution(this.opts.width, this.opts.height, window.devicePixelRatio || 1),
       autoDensity: true,
@@ -752,9 +688,6 @@ export class FallingNotesRenderer {
 
     this.skyLayer = new PIXI.Graphics();
     if (CLAVIER_LOOK) {
-      window.addEventListener("piano-hero-live-sky", this.onLiveSky);
-      window.addEventListener("piano-hero-sky-look", this.onSkyLook);
-      this.onLiveSky();
       this.glowTex = {
         spark: makeGlowTexture("spark"),
         ember: makeGlowTexture("ember"),
@@ -804,7 +737,6 @@ export class FallingNotesRenderer {
     );
     this._initialized = true;
     labelResolution = this.app.renderer.resolution;
-    this.onLiveSky();
     // Redraw only while something changes (see renderOnDemand)
     this.wake = renderOnDemand(this.app);
     this.app.ticker.add(() => this.adaptResolution());
@@ -816,40 +748,38 @@ export class FallingNotesRenderer {
     this.blackW = this.whiteW * 0.6;
   }
 
+  private activeBlackTheme(): BlackTheme {
+    return blackThemeAt(this.opts.blackThemeIndex ?? 0);
+  }
+
   private drawHitLine() {
     this.hitLine.clear();
-    if (!CLAVIER_LOOK) {
-      // Hit line intentionally left invisible - the CSS border between the notes
-      // canvas and the piano keyboard already provides a clean visual separator.
-      return;
-    }
-    // Luminous energy seam just above the keys: wide soft halo, warm glow, white-hot core.
+    // Kassia luminous horizontal light rail just above the keys, tinted in the active theme.
     const y = this.opts.height - 3;
     const w = this.opts.width;
-    // Live sky: tint the seam with the sky accent (icy blue below 0 °C, gold when warm...)
-    let tint: number | null = null;
-    if (liveSkyOn() && typeof document !== "undefined") {
-      const hex = getComputedStyle(document.documentElement)
-        .getPropertyValue("--sky-accent")
-        .trim();
-      if (/^#[0-9a-f]{6}$/i.test(hex)) tint = parseInt(hex.slice(1), 16);
+    const theme = this.activeBlackTheme();
+    const cols = theme.railColors;
+    const segs = cols.length;
+    const segW = w / segs;
+    const layers: Array<[number, number]> = [
+      [42, 0.045],
+      [28, 0.08],
+      [16, 0.15],
+      [9, 0.28],
+      [4.5, 0.55],
+      [2.2, 0.88],
+    ];
+    for (let s = 0; s < segs; s++) {
+      const c = cols[s];
+      const sx = s * segW;
+      for (const [h, a] of layers) {
+        const col = h <= 4.5 ? mixColor(c, 0xffffff, h <= 2.5 ? 0.72 : 0.4) : c;
+        this.hitLine.rect(sx, y - h / 2, segW + 1, h);
+        this.hitLine.fill({ color: col, alpha: a });
+      }
     }
-    const tc = (c: number) => (tint === null ? c : mixColor(c, tint, 0.7));
-    for (const [h, a, c] of (
-      [
-        [44, 0.035, 0xff9a3c],
-        [30, 0.06, 0xffa848],
-        [18, 0.11, 0xffb860],
-        [10, 0.2, 0xffc878],
-        [5, 0.42, 0xffdc9a],
-        [2.6, 0.8, 0xfff0d0],
-      ] as Array<[number, number, number]>
-    ).map(([h, a, c]) => [h, a, tc(c)] as [number, number, number])) {
-      this.hitLine.rect(0, y - h / 2, w, h);
-      this.hitLine.fill({ color: c, alpha: a });
-    }
-    this.hitLine.rect(0, y - 0.6, w, 1.2);
-    this.hitLine.fill({ color: 0xfffbef, alpha: 1 });
+    this.hitLine.rect(0, y - 0.7, w, 1.4);
+    this.hitLine.fill({ color: 0xffffff, alpha: 0.96 });
   }
 
   /** Black sky with faint stars and an atmospheric crescent moon in the upper right. */
@@ -859,130 +789,8 @@ export class FallingNotesRenderer {
     g.clear();
     g.rect(0, 0, width, height);
     g.fill({ color: 0x000000 });
-    let seed = 12345;
-    const rnd = () => {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      return seed / 0x7fffffff;
-    };
-    // Static faint stars (drawn in the sky), plus a few twinkling ones as sprites
-    for (let i = 0; i < 60; i++) {
-      const x = rnd() * width;
-      const y = rnd() * height * 0.9;
-      g.circle(x, y, 0.5 + rnd() * 0.8);
-      g.fill({ color: 0xfff4dc, alpha: 0.1 + rnd() * 0.25 });
-    }
-    if (this.glowTex) {
-      for (const st of this.stars) st.s.destroy();
-      this.stars = [];
-      this.starLayer.removeChildren();
-      for (let i = 0; i < 22; i++) {
-        const sp = new PIXI.Sprite(this.glowTex.spark);
-        sp.anchor.set(0.5);
-        sp.x = rnd() * width;
-        sp.y = rnd() * height * 0.85;
-        const d = 2.2 + rnd() * 3.2;
-        sp.width = d;
-        sp.height = d;
-        sp.tint = rnd() < 0.3 ? 0xcfe8ff : 0xfff4dc;
-        const base = 0.35 + rnd() * 0.5;
-        sp.alpha = base;
-        this.starLayer.addChild(sp);
-        this.stars.push({ s: sp, base, speed: 0.6 + rnd() * 1.4, phase: rnd() * 6.28 });
-      }
-    }
-    // Crescent moon: textured disc (craters, limb shading) masked to a crescent, plus soft halo.
-    const R = Math.max(26, Math.min(60, width * 0.045));
-    const cx = width - R * 1.6;
-    const cy = R * 1.7 + 64; // below the song buttons in the upper right
-    const size = Math.ceil(R * 5);
-    const c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext("2d")!;
-    const mx = size / 2;
-    const my = size / 2;
-    // halo
-    const halo = ctx.createRadialGradient(mx, my, R * 0.6, mx, my, R * 2.4);
-    halo.addColorStop(0, "rgba(216,190,140,0.20)");
-    halo.addColorStop(0.45, "rgba(200,170,120,0.07)");
-    halo.addColorStop(1, "rgba(200,170,120,0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, size, size);
-    // moon disc with shading
-    const disc = ctx.createRadialGradient(mx + R * 0.35, my, R * 0.1, mx, my, R);
-    disc.addColorStop(0, "rgba(226,206,160,0.62)");
-    disc.addColorStop(0.7, "rgba(190,162,112,0.5)");
-    disc.addColorStop(1, "rgba(150,124,84,0.38)");
-    ctx.fillStyle = disc;
-    ctx.beginPath();
-    ctx.arc(mx, my, R, 0, Math.PI * 2);
-    ctx.fill();
-    // craters
-    let ms = 777;
-    const mr = () => {
-      ms = (ms * 1103515245 + 12345) & 0x7fffffff;
-      return ms / 0x7fffffff;
-    };
-    for (let i = 0; i < 14; i++) {
-      const a = mr() * Math.PI * 2;
-      const d = Math.sqrt(mr()) * R * 0.85;
-      const cr = R * (0.06 + mr() * 0.13);
-      const x = mx + Math.cos(a) * d;
-      const y = my + Math.sin(a) * d;
-      ctx.beginPath();
-      ctx.arc(x, y, cr, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(90,70,45," + (0.1 + mr() * 0.12).toFixed(3) + ")";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x + cr * 0.25, y + cr * 0.25, cr * 0.7, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,240,210,0.06)";
-      ctx.fill();
-    }
-    // carve the crescent: erase with an offset disc
-    ctx.globalCompositeOperation = "destination-out";
-    const cut = ctx.createRadialGradient(
-      mx - R * 0.42,
-      my - R * 0.12,
-      R * 0.7,
-      mx - R * 0.42,
-      my - R * 0.12,
-      R * 0.95
-    );
-    cut.addColorStop(0, "rgba(0,0,0,1)");
-    cut.addColorStop(1, "rgba(0,0,0,0.92)");
-    ctx.fillStyle = cut;
-    ctx.beginPath();
-    ctx.arc(mx - R * 0.42, my - R * 0.12, R * 0.92, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-    const tex = PIXI.Texture.from(c);
-    if (this.moonSprite) this.moonSprite.destroy();
-    const moon = new PIXI.Sprite(tex);
-    moon.anchor.set(0.5);
-    moon.x = cx;
-    moon.y = cy;
-    this.moonSprite = moon;
-    // child of the sky: stays behind the stars sprites, grid and notes
-    this.starLayer.addChildAt(moon, 0);
+    this.starLayer.removeChildren();
   }
-
-  private moonSprite: PIXI.Sprite | null = null;
-
-  /** Live sky on: transparent canvas and no black starry sky / moon of its own. */
-  private onSkyLook = () => {
-    if (!this.hitLine) return;
-    this.drawHitLine();
-    this.wake();
-  };
-
-  private onLiveSky = () => {
-    if (!this.skyLayer) return;
-    const on = liveSkyOn();
-    this.app.renderer.background.alpha = CLAVIER_LOOK && !on ? 1 : 0;
-    if (this.skyLayer) this.skyLayer.visible = !on;
-    if (this.starLayer) this.starLayer.visible = !on;
-    this.wake();
-  };
 
   private buildGrid(): PIXI.Graphics {
     const g = new PIXI.Graphics();
@@ -1050,7 +858,9 @@ export class FallingNotesRenderer {
 
   /** Burst of dots shooting sideways from the note's left & right edges at impact. */
   private spawnBurst(cx: number, cy: number, noteW: number, color: number) {
-    const count = 9 + Math.floor(Math.random() * 6);
+    if (this.reduceMotion) return;
+    const count = Math.max(2, Math.round((8 + Math.floor(Math.random() * 5)) * this.particleScale));
+    this.totalParticlesSpawned += count;
     for (let i = 0; i < count; i++) {
       const side = Math.random() < 0.5 ? -1 : 1;
       this.particles.push({
@@ -1075,85 +885,102 @@ export class FallingNotesRenderer {
    * medium drifting embers and a few soft bokeh specks, all rising.
    */
   private spawnSparks(cx: number, cy: number, noteW: number, color: number) {
-    const lite = this.reduceMotion;
-    const hot = mixColor(color, 0xffffff, 0.7);
-    const warm = mixColor(color, 0xffffff, 0.3);
-    // Hot sparks
-    const nSpark = lite ? 8 : 16 + Math.floor(Math.random() * 6);
+    if (this.reduceMotion) return;
+    const sc = this.particleScale;
+    const hot = mixColor(color, 0xffffff, 0.72);
+    const warm = mixColor(color, 0xffffff, 0.35);
+    // Hot crystal sparks rising from key strike
+    const nSpark = Math.max(3, Math.round((14 + Math.floor(Math.random() * 6)) * sc));
     for (let i = 0; i < nSpark; i++) {
-      const up = Math.random() < 0.75;
+      const up = Math.random() < 0.78;
       this.particles.push({
         x: cx + (Math.random() - 0.5) * noteW * 0.9,
         y: cy - Math.random() * 3,
-        vx: (Math.random() - 0.5) * (up ? 2.4 : 5.0),
-        vy: up ? -(2.6 + Math.random() * 5.0) : -(0.4 + Math.random() * 1.6),
+        vx: (Math.random() - 0.5) * (up ? 2.4 : 4.8),
+        vy: up ? -(2.4 + Math.random() * 4.8) : -(0.4 + Math.random() * 1.5),
         size: 3 + Math.random() * 3.5,
         life: 1.0,
-        decay: 0.022 + Math.random() * 0.016,
-        gravity: 0.07,
-        color: Math.random() < 0.4 ? 0xfff1d0 : hot,
+        decay: 0.024 + Math.random() * 0.016,
+        gravity: 0.065,
+        color: Math.random() < 0.38 ? 0xffffff : hot,
         kind: "spark",
         phase: Math.random() * 6.28,
-        curl: 0.03,
+        curl: 0.04,
       });
     }
-    // Embers: slower, drift and curl, live longer
-    const nEmber = lite ? 3 : 8 + Math.floor(Math.random() * 4);
+    // Shimmering embers curling upward
+    const nEmber = Math.max(2, Math.round((7 + Math.floor(Math.random() * 4)) * sc));
     for (let i = 0; i < nEmber; i++) {
       this.particles.push({
         x: cx + (Math.random() - 0.5) * noteW,
         y: cy - Math.random() * 4,
-        vx: (Math.random() - 0.5) * 1.6,
-        vy: -(0.9 + Math.random() * 1.8),
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: -(0.85 + Math.random() * 1.7),
         size: 7 + Math.random() * 5,
         life: 1.0,
-        decay: 0.008 + Math.random() * 0.006,
-        gravity: 0.004,
+        decay: 0.01 + Math.random() * 0.006,
+        gravity: 0.003,
         color: warm,
         kind: "ember",
         phase: Math.random() * 6.28,
-        curl: 0.25 + Math.random() * 0.3,
+        curl: 0.28 + Math.random() * 0.32,
       });
     }
-    // Bokeh: big soft glowing specks
-    const nBokeh = lite ? 1 : 2 + Math.floor(Math.random() * 2);
+    // Smoky luminous bokeh plume
+    const nBokeh = Math.max(1, Math.round((2 + Math.floor(Math.random() * 2)) * sc));
     for (let i = 0; i < nBokeh; i++) {
       this.particles.push({
-        x: cx + (Math.random() - 0.5) * noteW * 1.4,
+        x: cx + (Math.random() - 0.5) * noteW * 1.3,
         y: cy - 4 - Math.random() * 10,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: -(0.25 + Math.random() * 0.45),
-        size: 22 + Math.random() * 18,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: -(0.28 + Math.random() * 0.45),
+        size: 22 + Math.random() * 16,
         life: 1.0,
-        decay: 0.009 + Math.random() * 0.005,
+        decay: 0.011 + Math.random() * 0.005,
         gravity: 0,
-        color: mixColor(color, 0xffffff, 0.15),
+        color: mixColor(color, 0xffffff, 0.18),
         kind: "bokeh",
         phase: Math.random() * 6.28,
-        curl: 0.12,
+        curl: 0.15,
       });
     }
-    if (this.particles.length > 420) this.particles.splice(0, this.particles.length - 420);
+    this.totalParticlesSpawned += nSpark + nEmber + nBokeh;
+    this.trimParticles(320);
   }
 
-  /** Single sparkle drifting off the side of a falling bar (called each tick). */
+  private trimParticles(maxCount: number) {
+    if (this.particles.length <= maxCount) return;
+    const excess = this.particles.splice(0, this.particles.length - maxCount);
+    for (const p of excess) {
+      if (p.sprite) {
+        p.sprite.visible = false;
+        this.spritePool.push(p.sprite);
+        p.sprite = undefined;
+      }
+    }
+  }
+
+  /** Kassia smoky shimmer trail drifting off a falling crystal bar. */
   private spawnTrail(cx: number, cy: number, noteW: number, color: number) {
-    if (Math.random() > 0.38) return;
-    const side = Math.random() < 0.5 ? -1 : 1;
+    if (this.reduceMotion) return;
+    if (Math.random() > 0.42 * this.particleScale) return;
+    const isSmoke = Math.random() < 0.28;
     this.particles.push({
-      x: cx + side * (noteW * 0.5),
-      y: cy - Math.random() * 22,
-      vx: side * (0.5 + Math.random() * 1.4),
-      vy: -(0.2 + Math.random() * 1.0),
-      size: 1.0 + Math.random() * 1.6,
+      x: cx + (Math.random() - 0.5) * noteW * 1.05,
+      y: cy - Math.random() * 14,
+      vx: (Math.random() - 0.5) * (isSmoke ? 0.5 : 1.0),
+      vy: -(isSmoke ? 0.35 + Math.random() * 0.55 : 0.45 + Math.random() * 1.1),
+      size: isSmoke ? 12 + Math.random() * 10 : 2.2 + Math.random() * 2.6,
       life: 1.0,
-      decay: 0.04 + Math.random() * 0.03,
-      gravity: 0.025,
-      color,
-      kind: "ember",
+      decay: isSmoke ? 0.022 + Math.random() * 0.012 : 0.036 + Math.random() * 0.024,
+      gravity: 0,
+      color: isSmoke ? color : mixColor(color, 0xffffff, 0.55),
+      kind: isSmoke ? "bokeh" : "spark",
       phase: Math.random() * 6.28,
-      curl: 0.04,
+      curl: isSmoke ? 0.16 : 0.08,
     });
+    this.totalParticlesSpawned += 1;
+    this.trimParticles(320);
   }
 
   private triggerFlash(cx: number, cy: number, w: number, color: number) {
@@ -1209,7 +1036,13 @@ export class FallingNotesRenderer {
 
     const base = this.opts.pitchPalette
       ? pitchColorNum(note.midi, this.opts.pitchPalette === "dark")
-      : noteColor(note, this.opts.showHandColors, this.opts.colorTheme, this.opts.customColors);
+      : blackNoteColor(
+          this.activeBlackTheme(),
+          note.hand,
+          note.midi,
+          isBlackKey(note.midi),
+          this.opts.showHandColors
+        );
     bar.configure(
       note,
       x,
@@ -1291,8 +1124,8 @@ export class FallingNotesRenderer {
         }
       }
 
-      // ── Trail particles ─────────────────────────────────────────────────────
-      if (impactStyle === "trail") {
+      // ── Kassia smoky shimmer trails on falling crystal bars ──────────────────
+      if (!this.reduceMotion && impactStyle !== "off") {
         const barTopY = bar.container.y;
         if (barTopY + barHeight < hitY && barTopY < hitY) {
           const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
@@ -1362,7 +1195,6 @@ export class FallingNotesRenderer {
         }
       }
       this.updateBlooms(dts);
-      this.updateStars(dts);
     }
 
     // ── Particles (additive glow sprites) ──────────────────────────────────
@@ -1535,6 +1367,7 @@ export class FallingNotesRenderer {
     // Impact flashes only advance while ticking: one left over would hang there
     for (const f of this.flashes) if (f.active) f.reset();
     this.particles = [];
+    this.totalParticlesSpawned = 0;
     this.clearParticles();
     this.sustainedNotes.clear();
     this.sustainedNoteLayer?.clear();
@@ -1568,6 +1401,7 @@ export class FallingNotesRenderer {
     // because "x in opts" is always true when callers always pass the full options
     // object - triggering spurious resets that wipe all visible note bars.
     const needsReset =
+      ("blackThemeIndex" in opts && opts.blackThemeIndex !== this.opts.blackThemeIndex) ||
       ("colorTheme" in opts && opts.colorTheme !== this.opts.colorTheme) ||
       ("customColors" in opts && opts.customColors !== this.opts.customColors) ||
       ("pitchPalette" in opts && opts.pitchPalette !== this.opts.pitchPalette) ||
@@ -1600,7 +1434,7 @@ export class FallingNotesRenderer {
       this.particles = [];
       this.clearParticles();
     }
-    if ("darkMode" in opts) this.drawHitLine();
+    if ("darkMode" in opts || "blackThemeIndex" in opts) this.drawHitLine();
     if ("showBeatLines" in opts && !opts.showBeatLines) this.beatLayer.clear();
     if ("showSustainPedal" in opts && !opts.showSustainPedal) {
       this.sustainLineLayer.clear();
@@ -1635,10 +1469,17 @@ export class FallingNotesRenderer {
     for (const p of this.particles) {
       if (p.sprite) {
         p.sprite.visible = false;
-        this.spritePool.push(p.sprite);
+        p.sprite = undefined;
       }
     }
     this.particles = [];
+    if (this.particleLayer) {
+      this.spritePool.length = 0;
+      for (const child of this.particleLayer.children) {
+        child.visible = false;
+        if (child instanceof PIXI.Sprite) this.spritePool.push(child);
+      }
+    }
     for (const b of this.blooms) {
       b.glow.visible = false;
       b.core.visible = false;
@@ -1691,19 +1532,7 @@ export class FallingNotesRenderer {
     }
   }
 
-  private updateStars(dts: number) {
-    if (this.reduceMotion || this.stars.length === 0) return;
-    this.skyTime += dts;
-    for (const st of this.stars) {
-      st.s.alpha = st.base * (0.55 + 0.45 * Math.sin(this.skyTime * st.speed + st.phase));
-    }
-    // keep drawing while stars twinkle during playback
-    this.wake(200);
-  }
-
   destroy() {
-    window.removeEventListener("piano-hero-live-sky", this.onLiveSky);
-    window.removeEventListener("piano-hero-sky-look", this.onSkyLook);
     if (!this._initialized) return;
     for (const g of this.gradientCache.values()) g.destroy();
     this.gradientCache.clear();

@@ -13,6 +13,7 @@ import { motivationText } from "../Motivation/text";
 import { keySticker } from "../../utils/keyStickers";
 import { syncEngine } from "../../engine/SyncEngine";
 import { popOutline } from "../../utils/popContrast";
+import { blackThemeAt, blackThemeLabel } from "../../utils/blackThemes";
 
 function useHero(): HeroState {
   return useSyncExternalStore(
@@ -142,11 +143,15 @@ export function HeroHud({ focus }: { focus: boolean }) {
       return () => window.clearTimeout(id);
     }
   }, [h.multBump]);
+  const blackThemeIndex = useAppStore((s) => s.blackThemeIndex);
   if (!doc || appMode !== "practice" || layoutMode === "sheet") return null;
   const t = txt();
+  const activeBlackTheme = blackThemeAt(blackThemeIndex);
+  const themeName = blackThemeLabel(activeBlackTheme, currentLang() === "fr" ? "fr" : "en");
   return (
     <div
       data-testid="hero-hud"
+      data-black-theme={activeBlackTheme.id}
       data-mult={h.multiplier}
       className={
         "hero-hud mult-" + h.multiplier + (bump ? " is-tierup" : "") + (broken ? " is-break" : "")
@@ -170,6 +175,36 @@ export function HeroHud({ focus }: { focus: boolean }) {
         backdropFilter: "blur(4px)",
       }}
     >
+      <span
+        data-testid="black-theme-pill"
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 5,
+          padding: "2px 7px",
+          borderRadius: 999,
+          fontSize: 11,
+          fontWeight: 600,
+          letterSpacing: "0.02em",
+          color: "#f8fafc",
+          background: "rgba(255,255,255,0.07)",
+          border: `1px solid ${activeBlackTheme.accentHex}66`,
+          whiteSpace: "nowrap",
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: "50%",
+            background: activeBlackTheme.accentHex,
+            boxShadow: `0 0 8px ${activeBlackTheme.accentHex}`,
+            display: "inline-block",
+          }}
+        />
+        {themeName}
+      </span>
       <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.05 }}>
         <span
           style={{

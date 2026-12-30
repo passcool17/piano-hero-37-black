@@ -8,6 +8,7 @@
  *    short beginner arrangements written by hand for the 37 keys (C2-C5).
  */
 import { useAppStore } from "../store/useAppStore";
+import { blackThemeAt } from "../utils/blackThemes";
 import { localizedSongTitle, registerLeveledTitle, titleWithLevel } from "./songTitles";
 
 export type Difficulty = "very-easy" | "easy" | "intermediate";
@@ -717,20 +718,25 @@ export function isWarmup(song: { id: string } | null | undefined): boolean {
 
 const KEY = "piano-hero-song";
 
-function applyLook(song: BuiltinSong): void {
+function applyLook(_song: BuiltinSong, rotate = false): void {
   const st = useAppStore.getState();
-  st.updateSettings({
-    colorTheme: "custom",
-    customColors: { leftHand: song.leftHand, rightHand: song.rightHand, unknown: song.rightHand },
-    showHandColors: true,
-  });
-  st.updateSettings({ layoutMode: "falling" });
-  // The reference tutorials use a black background: start in dark mode unless the player chose a theme.
-  try {
-    if (!localStorage.getItem("b2b-theme")) st.updateSettings({ theme: "dark" });
-  } catch {
-    /* ignore */
+  const theme = rotate ? st.rotateBlackTheme() : blackThemeAt(st.blackThemeIndex);
+  if (!rotate) {
+    st.updateSettings({
+      colorTheme: "custom",
+      customColors: {
+        leftHand: theme.leftHex,
+        rightHand: theme.rightHex,
+        unknown: theme.unknownHex,
+      },
+      showHandColors: true,
+      theme: "dark",
+    });
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.blackTheme = theme.id;
+    }
   }
+  st.updateSettings({ layoutMode: "falling" });
 }
 
 /** After a reload the app reopens the last song: if it is a built-in song, show its switcher and colours again. */
@@ -745,13 +751,17 @@ export function syncBuiltinFromDocument(): void {
   } catch {
     /* ignore */
   }
-  const c = useAppStore.getState().settings;
+  const st = useAppStore.getState();
+  const theme = blackThemeAt(st.blackThemeIndex);
   if (
-    c.colorTheme !== "custom" ||
-    c.customColors.leftHand !== song.leftHand ||
-    c.customColors.rightHand !== song.rightHand
-  )
-    applyLook(song);
+    st.settings.colorTheme !== "custom" ||
+    st.settings.customColors.leftHand !== theme.leftHex ||
+    st.settings.customColors.rightHand !== theme.rightHex
+  ) {
+    applyLook(song, false);
+  } else if (typeof document !== "undefined") {
+    document.documentElement.dataset.blackTheme = theme.id;
+  }
   window.dispatchEvent(new Event("piano-hero-song"));
 }
 
@@ -772,7 +782,7 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
   const st = useAppStore.getState();
   st.setAppMode("practice");
   await st.loadMidiFile(new File([blob], song.title + ".mid", { type: "audio/midi" }));
-  applyLook(song);
+  applyLook(song, true);
   try {
     localStorage.setItem(KEY, song.id);
   } catch {

@@ -6,7 +6,7 @@ import { alphaTab } from "@coderline/alphatab-vite";
 import { resolve } from "path";
 
 export default defineConfig({
-  // GitHub Pages project site lives under /bach-to-basics/; build with PAGES_BASE=/bach-to-basics/
+  // GitHub Pages project site lives under /piano-hero-37-black/; build with PAGES_BASE=/piano-hero-37-black/
   base: process.env.PAGES_BASE || "/",
   plugins: [
     // Copies alphaTab's notation font (Bravura) into the build at /font/ and wires
@@ -25,12 +25,12 @@ export default defineConfig({
 
       // App icons + display name shown on install / home-screen / dock.
       manifest: {
-        name: "Piano Hero 37",
-        short_name: "Piano Hero 37",
+        name: "Piano Hero 37 Black",
+        short_name: "Piano Hero Black",
         description:
-          "Piano Hero 37 - beginner piano game for 37 keys (C2-C5) at 432 Hz, Guitar Hero style",
-        theme_color: "#9333ea", // matches the purple accent
-        background_color: "#0a0a0a",
+          "Piano Hero 37 Black - pure-black luminous crystal piano game for 37 keys (C2-C5) at 432 Hz",
+        theme_color: "#000000",
+        background_color: "#000000",
         display: "standalone",
         orientation: "landscape",
         start_url: (process.env.PAGES_BASE || "/"),

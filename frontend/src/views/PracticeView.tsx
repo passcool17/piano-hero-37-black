@@ -10,7 +10,6 @@ import { DevicePanel } from "../components/DevicePanel/DevicePanel";
 import { TestDialogs } from "../components/Test/TestDialogs";
 import { ScanCropDialog } from "../components/ScanCrop/ScanCropDialog";
 import { ScorePill } from "../components/ScorePill/ScorePill";
-import { WeatherChip } from "../components/Hero/WeatherChip";
 import { useAppStore } from "../store/useAppStore";
 import type { LayoutMode } from "../store/useAppStore";
 import bus from "../engine/EventBus";
@@ -279,12 +278,12 @@ export function PracticeView() {
       >
         {/* Left: gradient logo + app name → links to GitHub repo */}
         <a
-          href="https://github.com/gigliof/bach-to-basics"
+          href="https://github.com/passcool17/piano-hero-37-black"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 shrink-0"
           style={{ textDecoration: "none" }}
-          aria-label="Piano Hero 37 on GitHub"
+          aria-label="Piano Hero 37 Black on GitHub"
         >
           <div
             role="img"
@@ -319,6 +318,21 @@ export function PracticeView() {
               }}
             >
               37
+            </span>
+            <span
+              style={{
+                fontWeight: 800,
+                color: "#ffd452",
+                background: "#000000",
+                border: "1px solid rgba(255,212,82,0.5)",
+                borderRadius: 6,
+                padding: "1px 5px",
+                marginLeft: 4,
+                fontSize: 11,
+                letterSpacing: "0.06em",
+              }}
+            >
+              BLACK
             </span>
             <span className="sr-only"> on GitHub</span>
           </span>
@@ -505,7 +519,6 @@ export function PracticeView() {
             aria-hidden="true"
             style={{ width: 30, height: 30, flexShrink: 0 }}
           />
-          <WeatherChip />
           <ScorePill />
           <DevicePanel />
           {settings.advancedControls && (

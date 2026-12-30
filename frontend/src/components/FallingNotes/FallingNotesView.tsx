@@ -6,12 +6,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { computeMeasureSeconds, computeBeatSeconds } from "@bach-to-basics/shared";
 import type { NoteEvent } from "@bach-to-basics/shared";
 import { pitchPaletteFor } from "../../utils/pitchColors";
-import { SkyBackdrop } from "./SkyBackdrop";
-import { applyLiveSkyToDocument } from "../../hooks/useSkyWeather";
-
-// Set before the Pixi renderer initializes, so it starts transparent.
-if (typeof document !== "undefined" && useAppStore.getState().settings.liveSky !== false)
-  applyLiveSkyToDocument(true);
+import { blackThemeAt } from "../../utils/blackThemes";
 
 // Playing, or held by Wait mode until the right keys are pressed
 const running = (status: string) => status === "playing" || status === "waiting";
@@ -22,7 +17,7 @@ export function FallingNotesView() {
   const rendererRef = useRef<FallingNotesRenderer | null>(null);
   const lastSecondsRef = useRef(useAppStore.getState().currentSeconds);
   const showStillRef = useRef<(() => void) | null>(null);
-  const { settings, document: doc, seek } = useAppStore();
+  const { settings, document: doc, seek, blackThemeIndex } = useAppStore();
 
   const measureStarts = useMemo(
     () =>
@@ -69,7 +64,8 @@ export function FallingNotesView() {
       sustainRanges: doc?.sustainRanges,
       showNoteOutline: settings.showNoteOutline,
       showSustainedNotes: settings.showSustainedNotes,
-      darkMode: settings.theme === "dark",
+      darkMode: true,
+      blackThemeIndex,
     });
     rendererRef.current = renderer;
     let alive = true;
@@ -188,8 +184,12 @@ export function FallingNotesView() {
       sustainRanges: doc?.sustainRanges,
       showNoteOutline: settings.showNoteOutline,
       showSustainedNotes: settings.showSustainedNotes,
-      darkMode: settings.theme === "dark",
+      darkMode: true,
+      blackThemeIndex,
     });
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.blackTheme = blackThemeAt(blackThemeIndex).id;
+    }
   }, [
     settings.viewportSeconds,
     settings.fallingNotesLabelMode,
@@ -214,6 +214,7 @@ export function FallingNotesView() {
     settings.showNoteOutline,
     settings.showSustainedNotes,
     settings.theme,
+    blackThemeIndex,
   ]);
 
   // A new song, or a change to which notes show and where, while not playing:
@@ -226,6 +227,7 @@ export function FallingNotesView() {
     settings.viewportSeconds,
     settings.noteFilter,
     settings.activeHands,
+    blackThemeIndex,
   ]);
 
   const handleWheel = (e: React.WheelEvent) => {
@@ -251,16 +253,10 @@ export function FallingNotesView() {
         minHeight: 0,
         // In "all" the parent column carries one continuous glow (so sheet +
         // falling read as one surface, no seam). Other modes paint their own.
-        background:
-          settings.liveSky !== false
-            ? "transparent"
-            : settings.layoutMode === "all"
-              ? "transparent"
-              : "radial-gradient(ellipse at 50% 100%, var(--color-accent-wash) 0%, transparent 65%), var(--color-notes-bg)",
+        background: "#000000",
         borderTop: settings.layoutMode === "all" ? "none" : "1px solid var(--color-notes-border)",
       }}
     >
-      <SkyBackdrop />
       <canvas
         ref={canvasRef}
         style={{ display: "block", width: "100%", height: "100%", position: "relative", zIndex: 1 }}

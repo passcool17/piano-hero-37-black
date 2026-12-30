@@ -1,6 +1,5 @@
 import { useAppStore } from "../../store/useAppStore";
 import { normalizeOctaveShift } from "../../utils/computerKeyboard";
-import { SkySettings } from "./SkySettings";
 import { PssTesterDialog } from "./PssTesterDialog";
 import type {
   NoteFilter,
@@ -880,13 +879,6 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               />
             </Row>
           </Section>
-
-          {/* ── Live sky (time of day + weather), only with advanced controls ── */}
-          {settings.advancedControls && (
-            <Section title={settingsLang() === "fr" ? "Ciel et météo" : "Sky & weather"}>
-              <SkySettings />
-            </Section>
-          )}
 
           {/* -- Computer keyboard piano (Piano Hero 37 option, off by default) -- */}
           <Section title="Computer keyboard">

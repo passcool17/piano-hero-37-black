@@ -4,7 +4,7 @@
 :root {
   /* Surfaces - full indigo palette */
   /* Clavier look: neutral dark chrome instead of navy */
-  --color-bg: #16171b;
+  --color-bg: #000000;
   --color-surface: #1d1e23;
   --color-surface-2: #24262c;
   --color-surface-3: #2c2e35;
@@ -35,7 +35,7 @@
   --color-on-accent: #ffffff;
 
   /* Notes canvas - slightly deeper than bg so the practice area reads as distinct */
-  --color-notes-bg: #0b0b0d;
+  --color-notes-bg: #000000;
   --color-notes-border: #1c1d21;
 
   /* Hands */
@@ -908,19 +908,6 @@ body:has(.is-fullscreen) #piano-hero-lang {
   #piano-hero-lang {
     min-width: 40px;
   }
-}
-
-/* Live sky v2: home song cards as translucent glass so the sky shows through */
-html[data-live-sky="1"] .builtin-songs > button {
-  background: color-mix(in srgb, var(--color-surface) 62%, transparent) !important;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
-}
-html[data-live-sky="1"][data-sky-band]
-  .builtin-songs
-  > button:not([data-song-id="eternia"]):not([data-song-id="auld-lang-syne"]) {
-  border-color: color-mix(in srgb, var(--sky-accent, #ffffff) 55%, transparent) !important;
 }
 
 /* Tablet landscape: full-screen controls at least 44 px */
