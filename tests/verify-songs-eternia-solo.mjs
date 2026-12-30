@@ -185,11 +185,6 @@ try {
         const shown = await page.evaluate(() => document.body.innerText);
         check(tag + ": " + s.id + " opens in practice", opened && shown.replace(/\s+/g, " ").includes(s[lang]));
 
-        const pss = page.locator('[data-testid="pss-recommend"]');
-        if (opened && await pss.count()) {
-          await page.locator('[data-testid="pss-recommend-ok"]').click();
-          await pss.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
-        }
         if (opened && notes.length) {
           await page.evaluate(({ notes, duration }) => {
             const el = document.querySelector("[data-piano-keyboard]");
@@ -275,8 +270,14 @@ try {
               attributeFilter: ["style", "data-phase"],
               childList: true,
             });
-            const play = [...document.querySelectorAll("button.t-btn.primary")].find((b) => /^(Lecture|Play)$/.test(b.getAttribute("aria-label") || ""));
-            play.click();
+            // In Black, OK on the PSS-A50 recommendation panel starts the countdown.
+            const pssOk = document.querySelector('[data-testid="pss-recommend-ok"]');
+            if (pssOk) {
+              pssOk.click();
+            } else {
+              const play = [...document.querySelectorAll("button.t-btn.primary")].find((b) => /^(Lecture|Play)$/.test(b.getAttribute("aria-label") || ""));
+              play.click();
+            }
           }, { notes, duration });
 
           await waitForCountdown(page, 15000).catch(() => {});
