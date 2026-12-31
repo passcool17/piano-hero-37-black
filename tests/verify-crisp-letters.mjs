@@ -27,9 +27,9 @@ async function open() {
   await ctx.route("**/assets/index-*.js", async (route) => {
     const res = await route.fetch();
     let body = await res.text();
-    const re = /async init\(([\w$]+)\)\{await this\.app\.init\(\{canvas:\1,width:this\.opts\.width,height:this\.opts\.height,backgroundColor:/;
+    const re = /async init\(([\w$]+)\)\{(?:[\s\S]{0,400}?)await this\.app\.init\(/;
     if (!re.test(body)) throw new Error("Renderer instrumentation marker missing");
-    body = body.replace(re, (m) => "async init(" + m.match(re)[1] + "){window.__notes=this;await " + m.slice(m.indexOf("await ") + 6));
+    body = body.replace(re, (m) => m.replace("{", "{window.__notes=this;"));
     const headers = { ...res.headers() };
     delete headers["content-encoding"];
     delete headers["content-length"];

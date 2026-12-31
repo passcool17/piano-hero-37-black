@@ -194,6 +194,8 @@ class NoteBar {
   clipMask: PIXI.Graphics | null = null;
   private glow: PIXI.Graphics; // Clavier look: soft halo around the block
   private flash: PIXI.Graphics; // Clavier look: bright leading edge at the strike line
+  private flashHolder: PIXI.Container | null = null;
+  private labelHolder: PIXI.Container | null = null;
   /** Seconds since this bar reached the strike line (-1: not yet) */
   hitAge = -1;
   private label: PIXI.Text;
@@ -403,7 +405,7 @@ class NoteBar {
     let size = h <= 8 ? 7 : w <= 11 ? 8 : 12;
     if (size === 12 && labelText) {
       // Larger letters are easier to read on a phone; reduce only to fit the bar.
-      size = h >= 16 ? 16 : h >= 12 ? 15 : 13;
+      size = h >= 16 ? 16 : 15;
       const key = labelText + "|" + size;
       let width = labelWidthCache.get(key);
       if (width === undefined) {
@@ -414,6 +416,15 @@ class NoteBar {
       }
       const available = Math.max(1, w - 2);
       if (width > available) size = Math.max(12, Math.floor((size * available) / width));
+    }
+    // Keep short-note letters readable, without letting them spill into neighbouring lanes.
+    if (labelText && size < 12) {
+      const previous = this.label.style.fontSize;
+      this.label.style.fontSize = 12;
+      const width = PIXI.CanvasTextMetrics.measureText(labelText, this.label.style).width;
+      this.label.style.fontSize = previous;
+      const fitted = width > 0 ? Math.floor((12 * Math.max(1, w - 1)) / width) : 12;
+      size = Math.max(size, Math.min(12, fitted));
     }
     if (this.label.style.fontSize !== size) this.label.style.fontSize = size;
     this.label.text = labelText;
@@ -478,7 +489,51 @@ class NoteBar {
     this.container.mask = this.clipMask;
   }
 
+  /** Group additive flashes and labels while preserving their original vertical order. */
+  syncSeparateParts(flashes: PIXI.Container, labels: PIXI.Container) {
+    const clipped = !!this.container.mask;
+    if (clipped) {
+      // Restore original child order: decorations, then the letter.
+      if (this.flash.parent !== this.container)
+        this.container.addChildAt(this.flash, this.container.getChildIndex(this.glint) + 1);
+      if (this.label.parent !== this.container)
+        this.container.addChildAt(this.label, this.container.getChildIndex(this.flash) + 1);
+      if (this.flashHolder) this.flashHolder.visible = false;
+      if (this.labelHolder) this.labelHolder.visible = false;
+      return;
+    }
+
+    if (!this.active || !this.container.visible) {
+      this.hideSeparateParts();
+      return;
+    }
+    if (this.flash.visible || this.flashHolder) {
+      if (!this.flashHolder) {
+        this.flashHolder = new PIXI.Container();
+        flashes.addChild(this.flashHolder);
+      }
+      if (this.flash.parent !== this.flashHolder) this.flashHolder.addChild(this.flash);
+      this.flashHolder.position.copyFrom(this.container.position);
+      this.flashHolder.alpha = this.container.alpha;
+      this.flashHolder.visible = this.flash.visible;
+    }
+    if (!this.labelHolder) {
+      this.labelHolder = new PIXI.Container();
+      labels.addChild(this.labelHolder);
+    }
+    if (this.label.parent !== this.labelHolder) this.labelHolder.addChild(this.label);
+    this.labelHolder.position.copyFrom(this.container.position);
+    this.labelHolder.alpha = this.container.alpha;
+    this.labelHolder.visible = this.label.visible;
+  }
+
+  hideSeparateParts() {
+    if (this.flashHolder) this.flashHolder.visible = false;
+    if (this.labelHolder) this.labelHolder.visible = false;
+  }
+
   reset() {
+    this.hideSeparateParts();
     this.note = null;
     this.active = false;
     this.impactFired = false;
@@ -738,6 +793,10 @@ export class FallingNotesRenderer {
   private measureLayer!: PIXI.Container;
   private particleLayer!: PIXI.Container;
   private smokeLayer!: PIXI.Container;
+  private noteDecorationLayer!: PIXI.Container;
+  private glintMirrors: PIXI.Sprite[] = [];
+  private noteFlashLayer!: PIXI.Container;
+  private noteLabelLayer!: PIXI.Container;
   private particles: Particle[] = [];
   private spritePool: PIXI.Sprite[] = [];
   private glowTex: Record<ParticleKind, PIXI.Texture> | null = null;
@@ -887,6 +946,9 @@ export class FallingNotesRenderer {
       this.smokeLayer,
       this.particleLayer,
       noteLayer,
+      (this.noteFlashLayer = new PIXI.Container()),
+      (this.noteDecorationLayer = new PIXI.Container()),
+      (this.noteLabelLayer = new PIXI.Container()),
       this.sustainedNoteLayer,
       this.measureLayer,
       this.flashLayer,
@@ -894,12 +956,48 @@ export class FallingNotesRenderer {
       this.hitLine,
       this.ghostBar
     );
+    // Synchronize just before drawing, including still frames and texture extraction.
+    this.app.renderer.runners.prerender.add({ prerender: () => this.syncNoteDecorations() });
+
     this._initialized = true;
     labelResolution = this.app.renderer.resolution;
     // Redraw only while something changes (see renderOnDemand)
     this.wake = renderOnDemand(this.app);
     this.app.ticker.add(() => this.adaptResolution());
     this.wake();
+  }
+
+  /**
+   * Draw additive sparkles together after the notes. Interleaving them with each
+   * note switches blend modes several times per note and breaks Pixi batching.
+   * Notes clipped at the strike line keep their decorations inside their own mask.
+   */
+  private syncNoteDecorations() {
+    let used = 0;
+    for (const bar of this.active.values()) {
+      bar.syncSeparateParts(this.noteFlashLayer, this.noteLabelLayer);
+      const glint = bar.glint;
+      const clipped = !!bar.container.mask;
+      glint.renderable = clipped;
+      if (clipped || !bar.active || !bar.container.visible || !glint.visible || glint.alpha <= 0)
+        continue;
+      let mirror = this.glintMirrors[used++];
+      if (!mirror) {
+        mirror = new PIXI.Sprite(glint.texture);
+        mirror.anchor.set(0.5);
+        mirror.blendMode = "add";
+        this.noteDecorationLayer.addChild(mirror);
+        this.glintMirrors.push(mirror);
+      }
+      if (mirror.texture !== glint.texture) mirror.texture = glint.texture;
+      mirror.position.set(bar.container.x + glint.x, bar.container.y + glint.y);
+      mirror.scale.copyFrom(glint.scale);
+      mirror.alpha = glint.alpha * bar.container.alpha;
+      mirror.visible = true;
+    }
+    for (let i = used; i < this.glintMirrors.length; i++) {
+      this.glintMirrors[i].visible = false;
+    }
   }
 
   private computeLayout() {

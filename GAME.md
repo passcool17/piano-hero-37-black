@@ -131,3 +131,9 @@ Run: node tests/verify-particles-behind.mjs <url> [screenshot.png] [tablet|high]
 ## Smoke opacity adjustment (2026-12-30)
 
 Smoke sprite alpha is 0.161 in every tier (previously 0.14). Smoke and spores remain behind the notes; all other particle settings are unchanged. The dense-smoke check allows up to 7% of the screen above luminance 30 (previously 5%) and keeps the peak limit of 80.
+
+## Batched note rendering (2026-12-30)
+
+Additive sparkles and leading-edge flashes are drawn together after the crystal notes, and note letters are drawn together above them. This avoids switching blend modes for every note in dense songs such as #57. Notes clipped at the strike line keep their original masks. Short notes use at least 12 px letters when the width allows, and normally sized short notes under 12 px high use 15 px instead of 13 px.
+
+Draw-call check (maximum 100 per frame, #57 from 2:41 to 3:01): `node tests/verify-draw-calls.mjs <url> all`

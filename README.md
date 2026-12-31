@@ -121,3 +121,5 @@ Check: node tests/verify-sheet-credits.mjs <url> [--shots DIR] (1340x800 French,
 ## Saved built-in songs
 
 When a built-in song changes, its unmodified copy in the device library is updated automatically. Copies with the player's edits (fingering, annotations or a custom title) are kept under the label "(old version)" / « (ancienne version) ».
+
+Check: `node tests/verify-draw-calls.mjs <url> all` counts WebGL draw calls during the dense passage of song #57 at 1340×800 and 1920×1080 (maximum 100 per frame).
