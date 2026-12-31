@@ -985,6 +985,28 @@ body:has(.is-fullscreen) #piano-hero-lang {
 [data-short-screen] .home-bar {
   top: -8px;
 }
+
+/* Chansons modal: this scroller has no top padding, unlike the home screen.
+   Keep the whole band opaque, above the cards, and cover the side gaps. */
+[data-testid="start-song-picker"] [data-home-scroll] {
+  overflow-x: hidden;
+}
+[data-testid="start-song-picker"] [data-home-scroll] .home-bar {
+  top: 0;
+  z-index: 10;
+  isolation: isolate;
+  background: var(--color-bg, var(--color-surface));
+}
+[data-testid="start-song-picker"] [data-home-scroll] .home-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1px;
+  bottom: -1px;
+  left: -100vw;
+  right: -100vw;
+  background: var(--color-bg, var(--color-surface));
+}
 .level-filter,
 .home-stats {
   display: flex;

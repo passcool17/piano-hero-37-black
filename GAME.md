@@ -147,3 +147,8 @@ Draw-call check (maximum 100 per frame, #57 from 2:41 to 3:01): `node tests/veri
 In both quality tiers, spore emission and the spore cap scale smoothly with density. The density is the greater of two smoothstep ramps: visible notes from 36 to 60, and initial note hits per second (averaged over the last 2 seconds) from 10 to 16. From the low threshold to the high threshold, the spawn multiplier goes from 1 to 0.5, the tablet spore cap from 520 to 260, and the high-quality spore cap from 2000 to 1000. Existing spores finish their normal lifetime when the cap decreases. Sparse songs #50–53 remain unchanged. Smoke settings are unchanged.
 
 Check: `node tests/verify-adaptive-spores.mjs <url> [1340x800|1920x1080]`
+
+## Song picker band (2026-12-31)
+
+In the Chansons / Songs modal, the sticky filter and stars band sticks to the top of the list and has an opaque background covering the full width, so song cards scroll underneath it.
+Check: node tests/verify-picker-band.mjs <url> --shots DIR --prefix after
