@@ -33,7 +33,7 @@ const ids = [
 
 describe("Can't Remember to Forget You in the original B minor", () => {
   ids.forEach((id, index) => {
-    it("#" + (51 + index) + " is B minor, C2-C5, labels black keys and plays at A4 = 432 Hz", async () => {
+    it("#" + (51 + index) + " is B minor, C2-C5, labels black keys and plays at A4 = 440 Hz", async () => {
       const song = BUILTIN_SONGS.find((s) => s.id === id)!;
       expect(song.order).toBe(51 + index);
       const midi = new Midi(await read(song.file));
@@ -72,11 +72,14 @@ describe("Can't Remember to Forget You in the original B minor", () => {
       const songCalls: Played[] = [];
       const keyCalls: Played[] = [];
       const engine = {
+        tuningCents: 0,
+        stopAll: () => {},
         _loaded: true,
         ctx: { resume: () => Promise.resolve() },
         songPlayer: { start: (o: Played) => songCalls.push(o) },
         player: { start: (o: Played) => keyCalls.push(o) },
       };
+      AudioEngine.prototype.setTuning.call(engine as never, song.tuningA);
       for (const n of notes) {
         AudioEngine.prototype.playNote.call(engine as never, { id: String(n.ticks), midi: n.midi, velocity: 90 } as NoteEvent);
         AudioEngine.prototype.playMidi.call(engine as never, n.midi);
@@ -87,9 +90,9 @@ describe("Can't Remember to Forget You in the original B minor", () => {
         calls.forEach((c, i) => {
           expect(c.note).toBe(notes[i].midi);
           const hz = 440 * 2 ** ((c.note - 69) / 12) * 2 ** (c.detune / 1200);
-          expect(hz).toBeCloseTo(432 * 2 ** ((notes[i].midi - 69) / 12), 6);
+          expect(hz).toBeCloseTo(440 * 2 ** ((notes[i].midi - 69) / 12), 6);
           // Normalize this note to A4.
-          expect(hz / 2 ** ((c.note - 69) / 12)).toBeCloseTo(432, 6);
+          expect(hz / 2 ** ((c.note - 69) / 12)).toBeCloseTo(440, 6);
         });
       }
       const a = notes.find((n) => n.midi === 69);

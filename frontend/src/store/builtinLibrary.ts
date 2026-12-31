@@ -23,7 +23,7 @@ import {
 } from "./library";
 
 export type ParseMidi = (buffer: ArrayBuffer, id: string, title: string) => Promise<MusicDocument>;
-type CatalogSong = Pick<BuiltinSong, "id" | "title" | "file" | "sheet">;
+type CatalogSong = Pick<BuiltinSong, "id" | "title" | "file" | "sheet" | "tuningA">;
 
 export interface BuiltinFiles {
   midi: ArrayBuffer;
@@ -67,7 +67,11 @@ async function fetchFiles(song: CatalogSong): Promise<BuiltinFiles> {
   const musicXml = x ? await x.text() : null;
   if (musicXml !== null && !musicXml.includes("<score-partwise"))
     throw new Error("Invalid sheet music: " + song.sheet);
-  return { midi, musicXml, version: versionOf(midi, musicXml) };
+  const baseVersion = versionOf(midi, musicXml);
+  // Default tuning keeps the versions already saved for existing songs.
+  const version =
+    (song.tuningA ?? 432) === 432 ? baseVersion : baseVersion + "-tuning" + song.tuningA;
+  return { midi, musicXml, version };
 }
 
 async function catalog(): Promise<CatalogSong[]> {
@@ -80,10 +84,13 @@ export function tagBuiltin(
   song: CatalogSong,
   files: BuiltinFiles
 ): MusicDocument {
-  return {
+  const tagged: MusicDocument = {
     ...doc,
     builtin: { id: song.id, version: files.version, title: song.title },
   };
+  if ((song.tuningA ?? 432) !== 432) tagged.tuningA = song.tuningA;
+  else delete tagged.tuningA;
+  return tagged;
 }
 
 export async function makeBuiltinDocument(
@@ -144,6 +151,7 @@ export function hasUserEdits(doc: MusicDocument): boolean {
 
 function isCurrent(doc: MusicDocument, files: BuiltinFiles): boolean {
   if (doc.builtin) return doc.builtin.version === files.version;
+  if (files.version.includes("-tuning")) return false;
   if (!doc.midiBuffer || contentHash(doc.midiBuffer) !== contentHash(files.midi)) return false;
   // A sheet that hadn't arrived yet is filled in without making a new version
   return doc.musicXml === null || doc.musicXml === files.musicXml;

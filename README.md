@@ -2,7 +2,7 @@
 
 **Play live:** https://passcool17.github.io/piano-hero-37-black/
 
-**Piano Hero 37 Black** is a pure-black, luminous crystal falling-notes piano game for 37-key keyboards (C2–C5, e.g. Yamaha PSS-A50) tuned to **A = 432 Hz**, built as a dedicated visual edition of [Piano Hero 37](https://passcool17.github.io/bach-to-basics/).
+**Piano Hero 37 Black** is a pure-black, luminous crystal falling-notes piano game for 37-key keyboards (C2–C5, e.g. Yamaha PSS-A50) tuned by default to **A = 432 Hz**, built as a dedicated visual edition of [Piano Hero 37](https://passcool17.github.io/bach-to-basics/).
 
 ## What is different from Piano Hero 37
 
@@ -134,3 +134,7 @@ When a built-in song changes, its unmodified copy in the device library is updat
 Check: `node tests/verify-draw-calls.mjs <url> all` counts WebGL draw calls during the dense passage of song #57 at 1340×800 and 1920×1080 (maximum 100 per frame).
 
 Check: `node tests/verify-adaptive-spores.mjs <url> [1340x800|1920x1080]` verifies reduced spores in #57 and unchanged spore emission in sparse songs #50–53.
+
+## Per-song tuning
+
+Songs #51–56 (Can't Remember to Forget You — Classic and Modern) and #58 (Eternia — Original) play at **A = 440 Hz**. All other songs, including #57 (Can't Remember to Forget You — Original) and #50 (Eternia — piano solo), play at **A = 432 Hz**. Each song card shows its tuning, and the PSS-A50 recommendation panel and Settings show the matching value for **Function → Tuning**. Set `tuningA: 440` on a song in `frontend/src/songs/builtinSongs.ts` to change it.

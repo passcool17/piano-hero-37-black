@@ -9,7 +9,7 @@ import {
 } from "../utils/clientScoreConvert";
 import { localizedSongTitle } from "../songs/songTitles";
 import { loadBuiltinFiles, makeBuiltinDocument, updateBuiltinLibrary } from "./builtinLibrary";
-import { TUNING_CENTS_432 } from "../engine/AudioEngine";
+import { tuningCents } from "../utils/tuning";
 import { create } from "zustand";
 import { syncEngine } from "../engine/SyncEngine";
 import { blackThemeAt, nextBlackThemeIndex, type BlackTheme } from "../utils/blackThemes";
@@ -1401,6 +1401,9 @@ let practiceSaveTimer: ReturnType<typeof setTimeout> | undefined;
 let practiceSongId: string | null = null;
 
 useAppStore.subscribe((state, prev) => {
+  // Follow every opened, restored, imported or closed song.
+  if (state.document !== prev.document)
+    syncEngine.audio.setTuning(state.document?.tuningA);
   if (state.settings !== prev.settings) {
     clearTimeout(settingsSaveTimer);
     settingsSaveTimer = setTimeout(() => saveSettings(useAppStore.getState().settings), 300);
@@ -1665,7 +1668,7 @@ async function renderSongWav(
           velocity: note.velocity,
           time: RENDER_LEAD_SEC + note.startSeconds,
           duration: Math.max(0.05, note.endSeconds - note.startSeconds),
-          detune: TUNING_CENTS_432,
+          detune: tuningCents(doc),
         });
 
       // Schedule the notes a block at a time while rendering, not all up

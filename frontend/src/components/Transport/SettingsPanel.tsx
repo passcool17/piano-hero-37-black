@@ -1,4 +1,5 @@
 import { pssPanelEnabled, setPssPanelEnabled } from "../../utils/pssRecommendations";
+import { pssTuningText, tuningOf } from "../../utils/tuning";
 import { useAppStore } from "../../store/useAppStore";
 import { normalizeOctaveShift } from "../../utils/computerKeyboard";
 import { PssTesterDialog } from "./PssTesterDialog";
@@ -1003,6 +1004,18 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                     setPssPanelEnabled(next);
                   }}
                 />
+              </span>
+            </Row>
+            <Row
+              label={settingsLang() === "fr" ? "Accordage PSS-A50" : "PSS-A50 tuning"}
+              sublabel={
+                settingsLang() === "fr"
+                  ? "Ajustez le clavier à l'accordage de la chanson ouverte."
+                  : "Set the keyboard to the tuning of the open song."
+              }
+            >
+              <span data-testid="settings-pss-tuning" data-tuning={tuningOf(doc)} style={{ fontWeight: 700 }}>
+                {pssTuningText(tuningOf(doc), settingsLang())}
               </span>
             </Row>
             <Row

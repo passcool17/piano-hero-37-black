@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, Buttons, DialogButton } from "../Dialog/Dialog";
 import { useAppStore } from "../../store/useAppStore";
+import { tuningOf } from "../../utils/tuning";
 import bus from "../../engine/EventBus";
 import { syncEngine } from "../../engine/SyncEngine";
 import {
@@ -18,6 +19,7 @@ import {
  * every key played (MIDI keyboard, computer keyboard or tap), and the 432 Hz reminder.
  */
 export function PssTesterDialog({ onClose }: { onClose: () => void }) {
+  const tuningDoc = useAppStore((s) => s.document);
   const device = useAppStore((s) => s.midiDeviceName);
   const [tested, setTested] = useState<Set<number>>(() => new Set());
 
@@ -184,7 +186,9 @@ export function PssTesterDialog({ onClose }: { onClose: () => void }) {
             fontWeight: 700,
           }}
         >
-          PSS-A50 tuning: Function → Tuning → 432.0 Hz
+          {tuningOf(tuningDoc) === 440
+            ? "PSS-A50 tuning: Function → Tuning → 440.0 Hz"
+            : "PSS-A50 tuning: Function → Tuning → 432.0 Hz"}
         </div>
       </div>
       <Buttons>

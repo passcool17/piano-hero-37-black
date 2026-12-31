@@ -16,6 +16,7 @@ import { Crown, HomeBar, Stars, type LevelFilter } from "../components/Motivatio
 import { motivationText } from "../components/Motivation/text";
 import { readRecords } from "../utils/motivation";
 import { currentLang } from "../i18n";
+import { TuningBadge } from "./TuningBadge";
 import { PROFILE_EVENT } from "../utils/profiles";
 
 const FILTER_KEY = "ph37b-level";
@@ -197,6 +198,7 @@ export function BuiltinSongButtons({ onPicked }: { onPicked?: () => void } = {})
             </span>
             <span className="song-card-meta">
               <DifficultyPill level={song.difficulty} />
+              <TuningBadge song={song} />
               <span className="song-card-stars">
                 <Stars count={records[song.id]?.stars ?? 0} size={13} />
                 {records[song.id]?.crown && <Crown />}
@@ -483,6 +485,7 @@ export function SongSwitcher() {
                   }}
                 >
                   <DifficultyPill level={s.difficulty} small />
+                  <TuningBadge song={s} />
                   {s.composer && (
                     <span
                       style={{

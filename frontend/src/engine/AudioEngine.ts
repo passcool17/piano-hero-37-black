@@ -1,4 +1,5 @@
 import type { NoteEvent } from "@bach-to-basics/shared";
+import { tuningCents, type TuningA } from "../utils/tuning";
 import { withSampleFallback } from "../utils/sampleStorage";
 
 /** smplr's note scheduler (type only: smplr itself is loaded lazily) */
@@ -24,8 +25,9 @@ export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
 // Minimal common interface shared by all smplr players. Exported so the
 // MP3 export pipeline can type the offline-rendering player the same way.
 /**
- * Pascal's Yamaha PSS-A50 is tuned to A4 = 432 Hz. The sampled instruments are
- * recorded at A4 = 440 Hz, so every synthesized note is lowered by
+ * By default Pascal's Yamaha PSS-A50 is tuned to A4 = 432 Hz; some songs use
+ * 440 Hz. The sampled instruments are recorded at A4 = 440 Hz, so at 432 Hz
+ * every synthesized note is lowered by
  * 1200*log2(432/440) = -31.77 cents to match the keyboard.
  */
 export const TUNING_CENTS_432 = 1200 * Math.log2(432 / 440);
@@ -177,6 +179,15 @@ export class AudioEngine {
     }
   }
 
+  private tuningCents = TUNING_CENTS_432;
+
+  /** Set the tuning of the open song for both the player's notes and song playback. */
+  setTuning(tuningA?: TuningA) {
+    const cents = tuningCents({ tuningA });
+    if (cents !== (this.tuningCents ?? TUNING_CENTS_432)) this.stopAll();
+    this.tuningCents = cents;
+  }
+
   private _currentId: InstrumentId = "grand";
   private _loaded = false;
   // Dedup: all callers await the same promise so we never create two AudioContexts
@@ -305,7 +316,7 @@ export class AudioEngine {
       note: note.midi,
       velocity: note.velocity,
       stopId: note.id,
-      detune: TUNING_CENTS_432,
+      detune: this.tuningCents ?? TUNING_CENTS_432,
     });
   }
 
@@ -320,7 +331,7 @@ export class AudioEngine {
     if (!this.player || !this._loaded) return;
     // Resume in case the AudioContext was created before a user gesture.
     this.ctx?.resume();
-    this.player.start({ note: midi, velocity, stopId: midi, detune: TUNING_CENTS_432 });
+    this.player.start({ note: midi, velocity, stopId: midi, detune: this.tuningCents ?? TUNING_CENTS_432 });
   }
 
   /** Soft countdown click, about 18 dB below a played piano note. */
@@ -335,7 +346,7 @@ export class AudioEngine {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime((go ? 1174.66 : 880) * 2 ** (TUNING_CENTS_432 / 1200), t);
+      osc.frequency.setValueAtTime((go ? 1174.66 : 880) * 2 ** ((this.tuningCents ?? TUNING_CENTS_432) / 1200), t);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(COUNTDOWN_CLICK_PEAK, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);

@@ -179,6 +179,7 @@ class SyncEngine {
   async loadDocument(doc: MusicDocument) {
     this.stop();
     this.doc = doc;
+    this.audio.setTuning?.(doc.tuningA);
     this.pedalReleases = pedalReleaseTimes(doc.notes, doc.sustainRanges);
     this.noteIndex = 0;
     this.activeNotes.clear();

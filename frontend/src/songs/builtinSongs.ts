@@ -36,6 +36,8 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 export interface BuiltinSong {
   id: string;
   order: number;
+  /** A4 reference pitch in Hz; absent = 432 Hz */
+  tuningA?: 432 | 440;
   title: string;
   subtitle: string;
   file: string;
@@ -679,6 +681,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember",
     order: 51,
+    tuningA: 440,
     difficulty: "very-easy",
     title: "Can't Remember to Forget You — Classic",
     titleLevel: "very-easy",
@@ -694,6 +697,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember-facile",
     order: 52,
+    tuningA: 440,
     difficulty: "easy",
     title: "Can't Remember to Forget You — Classic",
     titleLevel: "easy",
@@ -709,6 +713,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember-intermediaire",
     order: 53,
+    tuningA: 440,
     difficulty: "intermediate",
     title: "Can't Remember to Forget You — Classic",
     titleLevel: "intermediate",
@@ -725,6 +730,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember-moderne",
     order: 54,
+    tuningA: 440,
     difficulty: "very-easy",
     title: "Can't Remember to Forget You — Modern",
     titleLevel: "very-easy",
@@ -740,6 +746,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember-moderne-facile",
     order: 55,
+    tuningA: 440,
     difficulty: "easy",
     title: "Can't Remember to Forget You — Modern",
     titleLevel: "easy",
@@ -755,6 +762,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "shakira-cant-remember-moderne-intermediaire",
     order: 56,
+    tuningA: 440,
     difficulty: "intermediate",
     title: "Can't Remember to Forget You — Modern",
     titleLevel: "intermediate",
@@ -787,6 +795,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   {
     id: "eternia-originale",
     order: 58,
+    tuningA: 440,
     difficulty: "original",
     allowAboveIntermediate: true,
     title: "Eternia — Original",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currentLang } from "../../i18n";
+import { pssTuningText, tuningOf } from "../../utils/tuning";
 import { currentBuiltinSong } from "../../songs/builtinSongs";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -199,6 +200,14 @@ export function PssRecommendPanel() {
             <dd style={{ margin: 0 }}>[{rec.voice.button}]</dd>
             <dt style={{ color: "#d4d4d8" }}>{t.octave}</dt>
             <dd style={{ margin: 0 }}>{rec.octave}</dd>
+            <dt style={{ color: "#d4d4d8" }}>{lang === "fr" ? "Accordage" : "Tuning"}</dt>
+            <dd
+              data-testid="pss-recommend-tuning"
+              data-tuning={tuningOf(doc)}
+              style={{ margin: 0, fontWeight: 700, color: "#ffd452" }}
+            >
+              {pssTuningText(tuningOf(doc), lang)}
+            </dd>
             <dt style={{ color: "#d4d4d8" }}>{t.volume}</dt>
             <dd style={{ margin: 0 }}>
               {rec.volume} <span style={{ color: "#a1a1aa" }}>({t.volumeHint})</span>

@@ -192,6 +192,8 @@ export interface MusicDocument {
   sustainRanges?: SustainRange[];
   /** The photo or PDF the sheet music was read from, to check it against */
   original?: OriginalSource;
+  /** A4 reference pitch in Hz; absent = 432 Hz */
+  tuningA?: 432 | 440;
   /** The built-in song and content hash this saved copy came from */
   builtin?: {
     id: string;

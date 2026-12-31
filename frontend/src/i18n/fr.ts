@@ -41,6 +41,8 @@ export const FR: Record<string, string> = {
   "All 37 keys work!": "Les 37 touches fonctionnent !",
   "PSS-A50 tuning: Function → Tuning → 432.0 Hz":
     "Accordage PSS-A50 : Function → Tuning → 432,0 Hz",
+  "PSS-A50 tuning: Function → Tuning → 440.0 Hz":
+    "Accordage PSS-A50 : Function → Tuning → 440,0 Hz",
   Section: "Section",
   "Practise one section in a loop": "Travailler une section en boucle",
   "C Major Scale (1 octave)": "Gamme de Do (1 octave)",

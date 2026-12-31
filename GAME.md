@@ -2,7 +2,7 @@
 
 ## Concept
 
-Pure-black, luminous crystal falling-notes piano game for 37-key keyboards (C2–C5, tuned to A = 432 Hz), built for Pascal Coulombe (PassCool_17) on Samsung Galaxy S20 FE (412×915 portrait / 915×412 landscape, DPR 2.625), Galaxy Tab A11+, and Yamaha PSS-A50 MIDI keyboard.
+Pure-black, luminous crystal falling-notes piano game for 37-key keyboards (C2–C5, tuned to A = 432 Hz by default, 440 Hz for some songs), built for Pascal Coulombe (PassCool_17) on Samsung Galaxy S20 FE (412×915 portrait / 915×412 landscape, DPR 2.625), Galaxy Tab A11+, and Yamaha PSS-A50 MIDI keyboard.
 
 Visually inspired by Kassia piano videos (inspiration only): glowing crystal falling notes with smoky shimmer trails, bright light bloom and sparks on key impact, luminous horizontal light rail, lit pressed keys, and 3 rotating themes with clear left-hand vs right-hand colour distinction.
 
@@ -21,7 +21,7 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 - Separate public GitHub repo `passcool17/piano-hero-37-black`, published on GitHub Pages at `https://passcool17.github.io/piano-hero-37-black/`.
 - Pure `#000000` play screen; all weather, geolocation, and time-of-day sky code, UI, and network requests removed.
 - 3 rotating themes on each new song: **Gold & Ember** (_Or & Braise_), **Prism** (_Prisme_), **Cyan & Violet**, all maintaining strong LH vs RH contrast.
-- Includes all Piano Hero 37 songs (including Carol of the Bells and The Lord of the Rings — The Shire in 3 levels), 3-2-1-Go countdown, scoring, 432 Hz tuning, crisp falling-note letters, and PWA manifest (`Piano Hero 37 Black`, scope `/piano-hero-37-black/`).
+- Includes all Piano Hero 37 songs (including Carol of the Bells and The Lord of the Rings — The Shire in 3 levels), 3-2-1-Go countdown, scoring, per-song 432/440 Hz tuning, crisp falling-note letters, and PWA manifest (`Piano Hero 37 Black`, scope `/piano-hero-37-black/`).
 - Pooled/capped additive particle sprites (max 320), auto-lightening on slow frames, and strict `prefers-reduced-motion` (0 particles/trails).
 
 - #50 Eternia (piano solo), `eternia-piano-solo`: intermediate, 21 bars from page 1, 104 BPM (sheet 130). Existing Eternia #1 unchanged.
@@ -34,7 +34,7 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 - #58 Eternia — Originale / Original, eternia-originale: Originale class (allowAboveIntermediate); full piano solo by rmxmusicprojects, 103 bars, 130 BPM, 3 min 10 s; original key E minor (one sharp); 1 566 notes after tie merge and fold (949 RH, 617 LH); 501 notes octave-folded into C2–C5, 243 fold duplicates removed, plus 4 written unisons removed; PSS-A50 028 Trumpet. Eternia #50 unchanged. Video https://youtu.be/iYIfiNYiRUU not checked.
 
-- #51–58 all play at the game's global A4 = 432 Hz tuning (browser audio). The PSS-A50 itself is set to 432.0 Hz in Function → Tuning; octave recommendation remains 00.
+- Per-song tuning (`tuningA` in `frontend/src/songs/builtinSongs.ts`, default 432 Hz): #51–56 (Shakira Classique and Moderne) and #58 (Eternia — Originale) play at A4 = 440 Hz. All other songs, including #57 Shakira Originale and #50 Eternia (piano solo), stay at A4 = 432 Hz. The keys are unchanged. Song cards show the tuning, and the PSS-A50 panel and Settings tell the player to use Function → Tuning → 440.0 or 432.0 Hz; octave recommendation remains 00.
 
 - Saved built-in songs remember their song id and the content hash of their MIDI and sheet music. When either file changes, unmodified auto-saved copies are updated in the same library card, and restoring the last song opens the new version. Edited copies are kept and labelled "(old version)" / « (ancienne version) ». Test: frontend/src/**tests**/BuiltinLibraryUpdate.test.ts.
 
