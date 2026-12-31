@@ -5,7 +5,7 @@ import { BUILTIN_SHEETS } from "../songs/builtinSheets";
 import { titleWithLevel } from "../songs/songTitles";
 import { recommendPss, SONG_MOODS } from "../utils/pssRecommendations";
 
-const BASE = "Shakira ft. Rihanna — Can't Remember to Forget You";
+const BASE = "Can't Remember to Forget You — Classic";
 const REF = "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ";
 const ENTRIES = [
   { id: "shakira-cant-remember", order: 51, difficulty: "very-easy" },
@@ -29,12 +29,12 @@ function written(xml: string): number[] {
 
 describe("Shakira ft. Rihanna — Can't Remember to Forget You", () => {
   it("adds exactly three levels after song 50, none harder than intermediate", () => {
-    const songs = BUILTIN_SONGS.filter((s) => s.id.startsWith("shakira-cant-remember"));
+    const songs = BUILTIN_SONGS.filter((s) => ENTRIES.some((e) => e.id === s.id));
     expect(songs.map((s) => [s.id, s.order, s.difficulty])).toEqual(
       ENTRIES.map((e) => [e.id, e.order, e.difficulty]),
     );
     for (const s of songs) expect(["very-easy", "easy", "intermediate"]).toContain(s.difficulty);
-    expect(BUILTIN_SONGS.slice(50).map((s) => s.id)).toEqual(ENTRIES.map((e) => e.id));
+    expect(BUILTIN_SONGS.slice(50, 53).map((s) => s.id)).toEqual(ENTRIES.map((e) => e.id));
     expect(BUILTIN_SONGS[49].id).toBe("eternia-piano-solo");
     expect(BUILTIN_SONGS[0].id).toBe("eternia");
   });
@@ -44,20 +44,15 @@ describe("Shakira ft. Rihanna — Can't Remember to Forget You", () => {
     it(e.id + ": both hands, C2-C5, no held overlap on one key, credits and guitar voice", async () => {
       const song = BUILTIN_SONGS.find((s) => s.id === e.id);
       expect(song, e.id + " listed").toBeTruthy();
-      expect(song!.title).toBe(e.difficulty === "very-easy" ? BASE : titleWithLevel(BASE, e.difficulty));
-      expect(e.difficulty === "very-easy" || song!.title.startsWith(BASE + " (")).toBe(true);
+      expect(song!.title).toBe(titleWithLevel(BASE, e.difficulty));
       expect(song!.composer).toBe("Shakira ft. Rihanna");
       expect(song!.arranger).toBe("PassCool");
       expect(song!.reference).toBe(REF);
       expect(songCardCredit(song!)).toBe(e.order + " · Shakira & Rihanna");
-      if (e.difficulty === "very-easy") {
-        expect(song!.titleLevel).toBeUndefined();
-      } else {
-        expect(song!.titleLevel).toBe(e.difficulty);
-        expect(titleWithLevel(BASE, e.difficulty, "fr")).toBe(BASE + (e.difficulty === "easy" ? " (Facile)" : " (Intermédiaire)"));
-        expect(titleWithLevel(BASE, e.difficulty, "en")).toBe(BASE + (e.difficulty === "easy" ? " (Easy)" : " (Intermediate)"));
-      }
-      expect(BUILTIN_SHEETS.some(([title, file]) => file === song!.sheet && title.startsWith(BASE))).toBe(true);
+      expect(song!.titleLevel).toBe(e.difficulty);
+      expect(titleWithLevel(BASE, e.difficulty, "fr")).toBe("Can't Remember to Forget You — Classique (" + { "very-easy": "Très facile", easy: "Facile", intermediate: "Intermédiaire" }[e.difficulty] + ")");
+      expect(titleWithLevel(BASE, e.difficulty, "en")).toBe(BASE + " (" + { "very-easy": "Very Easy", easy: "Easy", intermediate: "Intermediate" }[e.difficulty] + ")");
+      expect(BUILTIN_SHEETS.some(([title, file]) => file === song!.sheet && title === song!.title)).toBe(true);
       expect(SONG_MOODS[e.id]).toBe("guitar");
       expect(recommendPss(e.id).voice.no).toBe(9);
       expect(recommendPss(e.id).voice.name).toBe("Nylon Guitar");

@@ -39,7 +39,7 @@ Only an Intermediate version was added; Easy and Very Easy versions would need a
 
 There were 50 built-in songs after Eternia was added. Browser check: `node tests/verify-songs-eternia-solo.mjs [url] [--shots DIR] [--only 915x412-fr]`.
 
-## Shakira ft. Rihanna — Can't Remember to Forget You (Dec 30, 2026)
+## Can't Remember to Forget You — Classic (Dec 30, 2026)
 
 Hand-written simplified arrangement by PassCool (20 bars, 4/4, both hands), based on public information about the key, chords and melody. Listening reference only: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ. Copyrighted music; personal non-commercial arrangement.
 
@@ -49,7 +49,19 @@ Hand-written simplified arrangement by PassCool (20 bars, 4/4, both hands), base
 
 Songs #51–53 are appended after #50, so songs #1–50 keep their numbers. The original is in B minor; published tempo measurements vary (about 137–138 BPM for the recording, 105–130 BPM in piano arrangements). This arrangement is transposed down two semitones to A minor and uses only white keys, from D2 to C5. Recommended PSS-A50 voice: 009 Nylon Guitar, for the song's guitar-driven ska and reggae feel.
 
-There are now 53 built-in songs. Browser check: `node tests/verify-songs-shakira.mjs [url] [--shots DIR]`.
+There were 53 built-in songs after the Classic arrangement was added. Browser check: `node tests/verify-songs-shakira.mjs [url] [--shots DIR]`.
+
+## Can't Remember to Forget You — Modern (Dec 30, 2026)
+
+Second hand-written piano-pop arrangement by PassCool (24 bars, 4/4, both hands), in the original B minor key. It opens with a short hook, then plays a pre-chorus, chorus, middle section and final chorus, with syncopated melody and broken chords and octaves in the left hand. Recommended PSS-A50 voice: 002 Electric Piano 1. Listening reference only: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0. Copyrighted music; personal non-commercial arrangement.
+
+- #54 `shakira-cant-remember-moderne`: Moderne (Très facile) / Modern (Very Easy) — 116 BPM.
+- #55 `shakira-cant-remember-moderne-facile`: Moderne (Facile) / Modern (Easy) — 128 BPM.
+- #56 `shakira-cant-remember-moderne-intermediaire`: Moderne (Intermédiaire) / Modern (Intermediate) — 138 BPM.
+
+Songs #51–53 are now titled Classique / Classic and keep their numbers. The artist remains on the credit line.
+
+There are now 56 built-in songs. Browser check: `node tests/verify-songs-shakira-moderne.mjs [url] [--shots DIR]`.
 
 ## Development & Verification
 
@@ -87,7 +99,7 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
-Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 53 songs.
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 56 songs.
 
 ## Song picker at launch
 

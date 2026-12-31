@@ -364,6 +364,7 @@ export function SongSwitcher() {
           ...btn,
           outline: "2px solid " + cur.rightHand,
           maxWidth: 226,
+          ...(cur.id.startsWith("shakira-cant-remember") ? { maxWidth: "clamp(226px, 45vw, 340px)" } : {}),
           ...((cur.order + ". " + cur.title).length > 24
             ? {
                 // Long titles wrap onto two lines instead of being cut

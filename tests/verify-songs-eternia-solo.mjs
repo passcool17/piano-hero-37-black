@@ -108,7 +108,7 @@ try {
           text: b.textContent.replace(/\s+/g, " ").trim(),
         })),
       );
-      check(tag + ": home lists 53 built-in songs", cards.length === 53, cards.length + " cards");
+      check(tag + ": home lists 56 built-in songs", cards.length === 56, cards.length + " cards");
       check(tag + ": exactly one Eternia (piano solo) entry", cards.filter((c) => c.id === "eternia-piano-solo").length === 1);
 
       for (const s of SONGS) {

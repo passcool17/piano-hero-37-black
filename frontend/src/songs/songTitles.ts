@@ -7,13 +7,24 @@ const LABELS: Record<Lang, Record<TitleLevel, string>> = {
   fr: { "very-easy": "Très facile", easy: "Facile", intermediate: "Intermédiaire" },
 };
 
+/** French names for arrangements whose base title is translated too. */
+const FRENCH_BASES: Record<string, string> = {
+  "Can't Remember to Forget You — Classic": "Can't Remember to Forget You — Classique",
+  "Can't Remember to Forget You — Modern": "Can't Remember to Forget You — Moderne",
+};
+
 /** "He's a Pirate" + "easy" -> "He's a Pirate (Easy)" / "He's a Pirate (Facile)" */
 export function titleWithLevel(
   base: string,
   level: TitleLevel,
   lang: Lang = currentLang()
 ): string {
-  return base + " (" + LABELS[lang][level] + ")";
+  return (lang === "fr" ? FRENCH_BASES[base] ?? base : base) + " (" + LABELS[lang][level] + ")";
+}
+
+/** Add the previous title of a saved built-in song so it still opens the renamed one. */
+export function registerTitleAlias(previous: string, base: string, level: TitleLevel): void {
+  known.set(previous, { base, level });
 }
 
 const known = new Map<string, { base: string; level: TitleLevel }>();
@@ -36,6 +47,10 @@ export function localizedSheetXml(xml: string): string {
     const decoded = raw.replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, "&");
     const k = known.get(decoded);
     if (!k) return whole;
+    const base = FRENCH_BASES[k.base]
+      ? titleWithLevel(k.base, k.level).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      : null;
+    if (base !== null) return "<work-title>" + base + "</work-title>";
     return (
       "<work-title>" +
       raw.slice(0, raw.lastIndexOf(" (")) +

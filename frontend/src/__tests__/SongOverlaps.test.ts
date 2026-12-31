@@ -21,6 +21,9 @@ const IDS = [
   "shakira-cant-remember",
   "shakira-cant-remember-facile",
   "shakira-cant-remember-intermediaire",
+  "shakira-cant-remember-moderne",
+  "shakira-cant-remember-moderne-facile",
+  "shakira-cant-remember-moderne-intermediaire",
 ];
 
 type Ev = { midi: number; start: number; end: number; hand: string };

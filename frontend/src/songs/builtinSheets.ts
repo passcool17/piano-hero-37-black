@@ -2,16 +2,25 @@
  * Sheets (MusicXML) shipped with the built-in songs, for GitHub Pages (no backend).
  * Kept apart from builtinSongs.ts, which imports the store (no import cycle).
  */
-import { localizedSongTitle, registerLeveledTitle } from "./songTitles";
+import { localizedSongTitle, registerLeveledTitle, registerTitleAlias } from "./songTitles";
 
-for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire", "Shakira ft. Rihanna — Can't Remember to Forget You"]) {
+for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire", "Can't Remember to Forget You — Classic", "Can't Remember to Forget You — Modern"]) {
   for (const level of ["easy", "intermediate"] as const) registerLeveledTitle(base, level);
 }
 
+for (const base of ["Can't Remember to Forget You — Classic", "Can't Remember to Forget You — Modern"]) registerLeveledTitle(base, "very-easy");
+const previousClassic = "Shakira ft. Rihanna — Can't Remember to Forget You";
+registerTitleAlias(previousClassic, "Can't Remember to Forget You — Classic", "very-easy");
+for (const label of ["Facile", "Easy"]) registerTitleAlias(previousClassic + " (" + label + ")", "Can't Remember to Forget You — Classic", "easy");
+for (const label of ["Intermédiaire", "Intermediate"]) registerTitleAlias(previousClassic + " (" + label + ")", "Can't Remember to Forget You — Classic", "intermediate");
+
 export const BUILTIN_SHEETS: [string, string][] = [
-  ["Shakira ft. Rihanna — Can't Remember to Forget You (Intermédiaire)", "songs/shakira-cant-remember-intermediaire.musicxml"],
-  ["Shakira ft. Rihanna — Can't Remember to Forget You (Facile)", "songs/shakira-cant-remember-facile.musicxml"],
-  ["Shakira ft. Rihanna — Can't Remember to Forget You", "songs/shakira-cant-remember.musicxml"],
+  ["Can't Remember to Forget You — Classique (Très facile)", "songs/shakira-cant-remember.musicxml"],
+  ["Can't Remember to Forget You — Classique (Facile)", "songs/shakira-cant-remember-facile.musicxml"],
+  ["Can't Remember to Forget You — Classique (Intermédiaire)", "songs/shakira-cant-remember-intermediaire.musicxml"],
+  ["Can't Remember to Forget You — Moderne (Très facile)", "songs/shakira-cant-remember-moderne.musicxml"],
+  ["Can't Remember to Forget You — Moderne (Facile)", "songs/shakira-cant-remember-moderne-facile.musicxml"],
+  ["Can't Remember to Forget You — Moderne (Intermédiaire)", "songs/shakira-cant-remember-moderne-intermediaire.musicxml"],
   ["The Lord of the Rings — The Shire (Intermédiaire)", "songs/lotr-the-shire-intermediaire.musicxml"],
   ["The Lord of the Rings — The Shire (Facile)", "songs/lotr-the-shire-facile.musicxml"],
   ["The Lord of the Rings — The Shire", "songs/lotr-the-shire.musicxml"],

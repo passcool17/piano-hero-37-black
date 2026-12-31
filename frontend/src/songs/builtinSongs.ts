@@ -9,7 +9,7 @@
  */
 import { useAppStore } from "../store/useAppStore";
 import { blackThemeAt } from "../utils/blackThemes";
-import { localizedSongTitle, registerLeveledTitle, titleWithLevel } from "./songTitles";
+import { localizedSongTitle, registerLeveledTitle, registerTitleAlias, titleWithLevel } from "./songTitles";
 
 export type Difficulty = "very-easy" | "easy" | "intermediate";
 
@@ -663,7 +663,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "shakira-cant-remember",
     order: 51,
     difficulty: "very-easy",
-    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    title: "Can't Remember to Forget You — Classic",
+    titleLevel: "very-easy",
     composer: "Shakira ft. Rihanna",
     arranger: "PassCool",
     reference: "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ",
@@ -677,7 +678,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "shakira-cant-remember-facile",
     order: 52,
     difficulty: "easy",
-    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    title: "Can't Remember to Forget You — Classic",
     titleLevel: "easy",
     composer: "Shakira ft. Rihanna",
     arranger: "PassCool",
@@ -692,7 +693,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "shakira-cant-remember-intermediaire",
     order: 53,
     difficulty: "intermediate",
-    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    title: "Can't Remember to Forget You — Classic",
     titleLevel: "intermediate",
     composer: "Shakira ft. Rihanna",
     arranger: "PassCool",
@@ -703,6 +704,52 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
+  {
+    id: "shakira-cant-remember-moderne",
+    order: 54,
+    difficulty: "very-easy",
+    title: "Can't Remember to Forget You — Modern",
+    titleLevel: "very-easy",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · very easy · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-moderne.mid",
+    sheet: "songs/shakira-cant-remember-moderne.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "shakira-cant-remember-moderne-facile",
+    order: 55,
+    difficulty: "easy",
+    title: "Can't Remember to Forget You — Modern",
+    titleLevel: "easy",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · easy · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-moderne-facile.mid",
+    sheet: "songs/shakira-cant-remember-moderne-facile.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "shakira-cant-remember-moderne-intermediaire",
+    order: 56,
+    difficulty: "intermediate",
+    title: "Can't Remember to Forget You — Modern",
+    titleLevel: "intermediate",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-moderne-intermediaire.mid",
+    sheet: "songs/shakira-cant-remember-moderne-intermediaire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+
 ];
 
 /**
@@ -759,6 +806,16 @@ export const WARMUP_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
 ];
+
+registerTitleAlias("Shakira ft. Rihanna — Can't Remember to Forget You", "Can't Remember to Forget You — Classic", "very-easy");
+for (const level of ["easy", "intermediate"] as const) {
+  for (const lang of ["en", "fr"] as const)
+    registerTitleAlias(
+      titleWithLevel("Shakira ft. Rihanna — Can't Remember to Forget You", level, lang),
+      "Can't Remember to Forget You — Classic",
+      level
+    );
+}
 
 // Compose level suffixes in the language of this page (switching language reloads it)
 for (const song of BUILTIN_SONGS) {

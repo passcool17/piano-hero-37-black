@@ -49,12 +49,13 @@ function check(name, ok, detail = "") {
   writeSync(1, (ok ? "PASS " : "FAIL ") + name + (detail ? " — " + detail : "") + "\n");
 }
 
+const CLASSIC = "Can't Remember to Forget You — ";
 const SONGS = [
-  ["shakira-cant-remember", { fr: "", en: "" }],
-  ["shakira-cant-remember-facile", { fr: " (Facile)", en: " (Easy)" }],
-  ["shakira-cant-remember-intermediaire", { fr: " (Intermédiaire)", en: " (Intermediate)" }],
+  ["shakira-cant-remember", { fr: CLASSIC + "Classique (Très facile)", en: CLASSIC + "Classic (Very Easy)" }],
+  ["shakira-cant-remember-facile", { fr: CLASSIC + "Classique (Facile)", en: CLASSIC + "Classic (Easy)" }],
+  ["shakira-cant-remember-intermediaire", { fr: CLASSIC + "Classique (Intermédiaire)", en: CLASSIC + "Classic (Intermediate)" }],
 ];
-const BASE = "Shakira ft. Rihanna — Can't Remember to Forget You";
+const BASE = "";
 const full = args.includes("--full");
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
