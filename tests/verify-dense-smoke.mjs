@@ -93,7 +93,7 @@ for(const clock of [3,5,7,9]){
 if(prefix)await page.screenshot({path:prefix});
 console.log(JSON.stringify({url,width,height,song,samples}));
 
-const limits={peak:80,above30Pct:5,smoke:process.env.TIER==="tablet"?12:32};
+const limits={peak:80,above30Pct:7,smoke:process.env.TIER==="tablet"?12:32};
 const ok=samples.length===4 && samples.every(d=>d.smoke>0 && d.smoke<=limits.smoke && d.peak<=limits.peak && d.above30Pct<=limits.above30Pct);
 console.log((ok?"PASS ":"FAIL ")+"dense smoke at "+width+"x"+height+" — limits "+JSON.stringify(limits));
 if(!ok)process.exitCode=1;

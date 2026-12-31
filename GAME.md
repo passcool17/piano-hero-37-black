@@ -16,7 +16,7 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 ## Current State (2026-12-30)
 
 - QA PASS sous réserve on 5c4adfc. The subsequent change puts smoke and spores behind notes and raises smoke alpha from 0.105 to 0.14; this change has not been tested by QA.
-- Smoke remains faint on the tablet tier: isolated single-hit peak luminance at 2.5 s is 11.92 (previously 9).
+- Smoke remains faint on the tablet tier: isolated single-hit peak luminance at 2.5 s is 13.85 at alpha 0.161 (11.92 at alpha 0.14).
 
 - Separate public GitHub repo `passcool17/piano-hero-37-black`, published on GitHub Pages at `https://passcool17.github.io/piano-hero-37-black/`.
 - Pure `#000000` play screen; all weather, geolocation, and time-of-day sky code, UI, and network requests removed.
@@ -111,3 +111,7 @@ On tablet, held-note trickles emit only spores; smoke comes from the initial and
 
 Smoke and spore layers render above the background and grid, and below the falling-note layer. Smoke sprite alpha is 0.14 in every tier (previously 0.105). Caps, size, motion and lifetime are unchanged.
 Run: node tests/verify-particles-behind.mjs <url> [screenshot.png] [tablet|high]
+
+## Smoke opacity adjustment (2026-12-30)
+
+Smoke sprite alpha is 0.161 in every tier (previously 0.14). Smoke and spores remain behind the notes; all other particle settings are unchanged. The dense-smoke check allows up to 7% of the screen above luminance 30 (previously 5%) and keeps the peak limit of 80.

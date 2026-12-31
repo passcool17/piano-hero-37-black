@@ -1723,7 +1723,7 @@ export class FallingNotesRenderer {
           Math.min(
             1,
             fade *
-              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.14 * (p.smokeOpacity ?? 1) : 1.35)
+              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.161 * (p.smokeOpacity ?? 1) : 1.35)
           ) * flick;
         if (p.kind === "smoke") sp.visible = sp.alpha >= 0.01;
         const d =

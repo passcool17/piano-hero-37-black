@@ -1,4 +1,4 @@
-// Browser check: smoke and spores render behind notes; base smoke alpha is 0.14.
+// Browser check: smoke and spores render behind notes; base smoke alpha is 0.161.
 // Usage: node tests/verify-particles-behind.mjs <url> [screenshot.png] [tablet|high]
 import assert from "node:assert/strict";
 
@@ -140,7 +140,7 @@ const d=result.depth;
  assert.ok(d.smoke<d.notes&&d.spores<d.notes&&d.allParticlesBehind,"Smoke and spores must render behind notes");
  assert.ok(d.smoke>d.background&&d.spores>d.background&&d.smoke>d.grid&&d.spores>d.grid,"Particles must remain above background and grid");
  for(let i=0;i<result.alpha.length;i++){
-   const expected=Number((0.14*d.opacities[i]).toFixed(3));
-   assert.ok(Math.abs(result.alpha[i]-expected)<=0.001,"Smoke alpha must be 0.14 times its density factor: "+result.alpha[i]);
-   assert.ok(Math.abs(result.alpha[i]/d.opacities[i]-0.14)<=0.0015,"Base smoke alpha must be 0.14");
+   const expected=Number((0.161*d.opacities[i]).toFixed(3));
+   assert.ok(Math.abs(result.alpha[i]-expected)<=0.001,"Smoke alpha must be 0.161 times its density factor: "+result.alpha[i]);
+   assert.ok(Math.abs(result.alpha[i]/d.opacities[i]-0.161)<=0.0015,"Base smoke alpha must be 0.161");
  }
