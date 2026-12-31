@@ -152,3 +152,17 @@ Check: `node tests/verify-adaptive-spores.mjs <url> [1340x800|1920x1080]`
 
 In the Chansons / Songs modal, the sticky filter and stars band sticks to the top of the list and has an opaque background covering the full width, so song cards scroll underneath it.
 Check: node tests/verify-picker-band.mjs <url> --shots DIR --prefix after
+
+## Service worker updates (2026-12-31)
+
+The service worker is now frontend/src/sw.ts (vite-plugin-pwa injectManifest). It keeps the Workbox precache format.
+
+- Navigations are network-first (HTTP cache bypassed). A cached index.html is only used if the bundles it references belong to the current build.
+- If a new service worker would precache an index.html from another build (stale CDN copy), it tries a cache-busted fetch. If that is still stale, the install fails and the previous consistent service worker stays in control, so the page is never blank.
+- The page checks for updates on load and when it becomes visible again.
+- When a new service worker takes over, the page reloads once automatically. If a song is playing or counting down, it waits until the song stops or pauses, and shows a small toast « Nouvelle version — Recharger » / "New version — Reload".
+- Pages still on the previous service worker are reloaded once by the new service worker when it activates.
+- Piano samples are kept in a runtime cache (piano-samples) for offline play. Songs stay precached.
+
+Check: node tests/verify-sw-update.mjs <fromDir> <toDir> [--saved] [--library] [--stale-index] [--shots DIR] [--label NAME]
+

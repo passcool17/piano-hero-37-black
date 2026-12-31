@@ -20,9 +20,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // Silently install updates - new SW takes over on next page open (no popup, no reload prompt).
-      // Matches the consumer-app pattern (Gmail, Spotify Web, etc.).
+      // New SW takes over right away (skipWaiting + clientsClaim in src/sw.ts);
+      // src/pwa/updateReload.ts reloads the page once, unless a song is playing.
       registerType: "autoUpdate",
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
 
       // Off in dev so HMR isn't interfered with by cached responses.
       devOptions: { enabled: false },
@@ -65,6 +68,12 @@ export default defineConfig({
             type: "image/png",
           },
         ],
+      },
+
+      injectManifest: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,musicxml,mid}"],
+        globIgnores: ["**/soundfont/**", "**/font/Bravura.svg"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
 
       workbox: {

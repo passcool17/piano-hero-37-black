@@ -3,6 +3,7 @@ import "./index.css";
 import App from "./App";
 import { startFrenchUI } from "./i18n";
 import { restoreLastDocument } from "./store/useAppStore";
+import { setupUpdateReload } from "./pwa/updateReload";
 
 // StrictMode deliberately double-mounts in dev, which conflicts with Pixi.js's
 // async init - Application.destroy() fires before init() resolves.
@@ -13,3 +14,6 @@ restoreLastDocument().catch(console.warn);
 
 // French UI by default, English kept with the EN/FR button or ?lang=en
 startFrenchUI();
+
+// Reload once when a new version's service worker takes over (not while a song plays)
+setupUpdateReload();
