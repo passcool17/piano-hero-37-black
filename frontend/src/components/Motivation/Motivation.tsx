@@ -117,7 +117,7 @@ export function HomeBar({
     readRecords()
   );
   const daily = dailyProgress();
-  const levels: LevelFilter[] = ["all", "very-easy", "easy", "intermediate", "warmup"];
+  const levels: LevelFilter[] = ["all", "very-easy", "easy", "intermediate", "original", "warmup"];
   return (
     <div className="home-bar" data-testid="home-bar">
       <div className="level-filter" role="group" aria-label={t.filter}>

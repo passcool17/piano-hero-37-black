@@ -59,7 +59,7 @@ const MOOD_VOICE: Record<PssMood, number> = {
   folk: 7,
 };
 
-/** Mood chosen for each of the 56 built-in songs, plus the warm-ups. */
+/** Mood chosen for each of the 57 built-in songs, plus the warm-ups. */
 export const SONG_MOODS: Record<string, PssMood> = {
   eternia: "brass",
   "auld-lang-syne": "folk",
@@ -117,6 +117,7 @@ export const SONG_MOODS: Record<string, PssMood> = {
   "shakira-cant-remember-moderne": "electric",
   "shakira-cant-remember-moderne-facile": "electric",
   "shakira-cant-remember-moderne-intermediaire": "electric",
+  "shakira-cant-remember-originale": "piano",
   "warmup-c-major-scale": "piano",
   "warmup-five-finger": "piano",
   "warmup-basic-chords": "piano",

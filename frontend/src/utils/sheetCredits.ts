@@ -4,6 +4,7 @@ import { currentLang } from "../i18n";
 export interface SheetCredits {
   composer: string;
   arranger: string;
+  transcriber?: string;
 }
 
 /** Readable credit lines even when the sheet is scaled down to fit a landscape screen. */
@@ -20,7 +21,11 @@ export function readSheetCredits(data: Uint8Array): SheetCredits | null {
   if (!/^\uFEFF?\s*</.test(start)) return null; // compressed .mxl or binary score
   const xml = new TextDecoder().decode(data);
   const identification = xml.match(/<identification\b[^>]*>([\s\S]*?)<\/identification>/)?.[1];
-  if (!identification || !identification.includes("arranger")) return null;
+  if (
+    !identification ||
+    (!identification.includes("arranger") && !identification.includes("transcriber"))
+  )
+    return null;
   const doc = new DOMParser().parseFromString(
     "<identification>" + identification + "</identification>",
     "application/xml"
@@ -34,7 +39,9 @@ export function readSheetCredits(data: Uint8Array): SheetCredits | null {
       .filter(Boolean)
       .join(", ");
   const arranger = get("arranger");
-  return arranger ? { composer: get("composer"), arranger } : null;
+  const transcriber = get("transcriber");
+  if (!arranger && !transcriber) return null;
+  return { composer: get("composer"), arranger, ...(transcriber ? { transcriber } : {}) };
 }
 
 export function applySheetCredits(
@@ -45,8 +52,19 @@ export function applySheetCredits(
   if (!credits) return;
   const { ScoreStyle, HeaderFooterStyle, ScoreSubElement } = alphaTab.model;
   score.artist = credits.composer;
-  score.music = credits.arranger;
-  const template = currentLang() === "fr" ? "Arrangement : %MUSIC%" : "Arrangement: %MUSIC%";
+  const isFr = currentLang() === "fr";
+  if (credits.transcriber) {
+    score.music = isFr ? credits.transcriber.replace(/\bafter\b/i, "d'après") : credits.transcriber;
+  } else {
+    score.music = credits.arranger;
+  }
+  const template = credits.transcriber
+    ? isFr
+      ? "Transcription : %MUSIC%"
+      : "Transcription: %MUSIC%"
+    : isFr
+      ? "Arrangement : %MUSIC%"
+      : "Arrangement: %MUSIC%";
   score.style ??= new ScoreStyle();
   score.style.headerAndFooter.set(
     ScoreSubElement.Music,

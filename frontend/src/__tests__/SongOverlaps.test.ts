@@ -24,6 +24,7 @@ const IDS = [
   "shakira-cant-remember-moderne",
   "shakira-cant-remember-moderne-facile",
   "shakira-cant-remember-moderne-intermediaire",
+  "shakira-cant-remember-originale",
 ];
 
 type Ev = { midi: number; start: number; end: number; hand: string };
@@ -36,7 +37,9 @@ function overlaps(events: Ev[]): string[] {
       const a = events[i];
       const b = events[j];
       if (a.midi === b.midi && a.start < b.end && b.start < a.end) {
-        out.push("MIDI " + a.midi + ": " + a.hand + " @" + a.start + " and " + b.hand + " @" + b.start);
+        out.push(
+          "MIDI " + a.midi + ": " + a.hand + " @" + a.start + " and " + b.hand + " @" + b.start
+        );
       }
     }
   }
@@ -51,7 +54,8 @@ async function read(file: string): Promise<Uint8Array & { toString(encoding: str
 
 function sheetEvents(xml: string): Ev[] {
   const events: Ev[] = [];
-  const tag = (s: string, t: string) => s.match(new RegExp("<" + t + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + t + ">"))?.[1];
+  const tag = (s: string, t: string) =>
+    s.match(new RegExp("<" + t + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + t + ">"))?.[1];
   const divisions = Number(tag(xml, "divisions") ?? 1);
   let bar = 0;
   for (const measure of xml.matchAll(/<measure\b[^>]*>([\s\S]*?)<\/measure>/g)) {
@@ -79,8 +83,16 @@ function sheetEvents(xml: string): Ev[] {
       length = Math.max(length, start + dur);
       const pitch = tag(body, "pitch");
       if (pitch) {
-        const midi = 12 * (Number(tag(pitch, "octave")) + 1) + STEP[tag(pitch, "step")!] + Number(tag(pitch, "alter") ?? 0);
-        events.push({ midi, start: bar + start, end: bar + start + dur, hand: "staff " + tag(body, "staff") });
+        const midi =
+          12 * (Number(tag(pitch, "octave")) + 1) +
+          STEP[tag(pitch, "step")!] +
+          Number(tag(pitch, "alter") ?? 0);
+        events.push({
+          midi,
+          start: bar + start,
+          end: bar + start + dur,
+          hand: "staff " + tag(body, "staff"),
+        });
       }
     }
     bar += length;
@@ -95,7 +107,12 @@ describe("Pirate and NeverEnding Story: no same-pitch overlap", () => {
       expect(song, id).toBeTruthy();
       const midi = new Midi(await read(song!.file));
       const events = midi.tracks.flatMap((t, i) =>
-        t.notes.map((n) => ({ midi: n.midi, start: n.ticks, end: n.ticks + n.durationTicks, hand: t.name || "track " + i })),
+        t.notes.map((n) => ({
+          midi: n.midi,
+          start: n.ticks,
+          end: n.ticks + n.durationTicks,
+          hand: t.name || "track " + i,
+        }))
       );
       expect(events.length).toBeGreaterThan(0);
       const sheet = sheetEvents((await read(song!.sheet!)).toString("utf8"));

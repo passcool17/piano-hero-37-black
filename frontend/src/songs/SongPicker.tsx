@@ -13,6 +13,7 @@ import {
   type Difficulty,
 } from "./builtinSongs";
 import { Crown, HomeBar, Stars, type LevelFilter } from "../components/Motivation/Motivation";
+import { motivationText } from "../components/Motivation/text";
 import { readRecords } from "../utils/motivation";
 import { currentLang } from "../i18n";
 import { PROFILE_EVENT } from "../utils/profiles";
@@ -21,7 +22,13 @@ const FILTER_KEY = "ph37b-level";
 function readFilter(): LevelFilter {
   try {
     const v = localStorage.getItem(FILTER_KEY);
-    return v === "very-easy" || v === "easy" || v === "intermediate" || v === "warmup" ? v : "all";
+    return v === "very-easy" ||
+      v === "easy" ||
+      v === "intermediate" ||
+      v === "original" ||
+      v === "warmup"
+      ? v
+      : "all";
   } catch {
     return "all";
   }
@@ -32,6 +39,7 @@ const LEVEL_STYLE: Record<Difficulty, { bg: string; fg: string; border: string }
   "very-easy": { bg: "#dcfce7", fg: "#14532d", border: "#86efac" },
   easy: { bg: "#fef3c7", fg: "#78350f", border: "#fcd34d" },
   intermediate: { bg: "#ffe4e6", fg: "#881337", border: "#fda4af" },
+  original: { bg: "#f3e8ff", fg: "#4c1d95", border: "#c084fc" },
 };
 
 export function DifficultyPill({ level, small }: { level: Difficulty; small?: boolean }) {
@@ -55,7 +63,7 @@ export function DifficultyPill({ level, small }: { level: Difficulty; small?: bo
         whiteSpace: "nowrap",
       }}
     >
-      {DIFFICULTY_LABEL[level]}
+      {level === "original" ? motivationText().original : DIFFICULTY_LABEL[level]}
     </span>
   );
 }
@@ -364,7 +372,9 @@ export function SongSwitcher() {
           ...btn,
           outline: "2px solid " + cur.rightHand,
           maxWidth: 226,
-          ...(cur.id.startsWith("shakira-cant-remember") ? { maxWidth: "clamp(226px, 45vw, 340px)" } : {}),
+          ...(cur.id.startsWith("shakira-cant-remember")
+            ? { maxWidth: "clamp(226px, 45vw, 340px)" }
+            : {}),
           ...((cur.order + ". " + cur.title).length > 24
             ? {
                 // Long titles wrap onto two lines instead of being cut

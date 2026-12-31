@@ -73,22 +73,27 @@ function wellFormed(xml: string): boolean {
 }
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 56 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
-    expect(BUILTIN_SONGS).toHaveLength(56);
+  it("has 57 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
+    expect(BUILTIN_SONGS).toHaveLength(57);
     expect(BUILTIN_SONGS.slice(0, 2).map((s) => s.id)).toEqual(["eternia", "auld-lang-syne"]);
-    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 56 }, (_, i) => i + 1));
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(56);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(56);
+    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 57 }, (_, i) => i + 1));
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(57);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(57);
     for (const title of NEW_TITLES) expect(BUILTIN_SONGS.map((s) => s.title)).toContain(title);
   });
 
-  it("groups the songs by difficulty: very easy 1-17, easy 18-34, intermediate 35-50, then added songs 51-56", () => {
+  it("groups the songs by difficulty: very easy 1-17, easy 18-34, intermediate 35-50, then added songs 51-57", () => {
     expect(BUILTIN_SONGS.map((s) => s.difficulty)).toEqual([
       ...Array(17).fill("very-easy"),
       ...Array(17).fill("easy"),
       ...Array(16).fill("intermediate"),
-      "very-easy", "easy", "intermediate",
-      "very-easy", "easy", "intermediate",
+      "very-easy",
+      "easy",
+      "intermediate",
+      "very-easy",
+      "easy",
+      "intermediate",
+      "original",
     ]);
   });
 
@@ -187,7 +192,9 @@ describe("Piano Hero 37 built-in songs", () => {
         expect(bpm).toBeLessThanOrEqual(160);
       });
       it("ships a grand-staff sheet whose notes match the MIDI range", () => {
-        const sheet = BUILTIN_SHEETS.find(([t]) => t === song.title) ?? BUILTIN_SHEETS.find(([t]) => song.title.includes(t));
+        const sheet =
+          BUILTIN_SHEETS.find(([t]) => t === song.title) ??
+          BUILTIN_SHEETS.find(([t]) => song.title.includes(t));
         expect(sheet, "sheet entry for " + song.title).toBeTruthy();
         const xmlPath = resolve("", sheet![1]);
         expect(existsSync(xmlPath)).toBe(true);

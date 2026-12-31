@@ -4,24 +4,68 @@
  */
 import { localizedSongTitle, registerLeveledTitle, registerTitleAlias } from "./songTitles";
 
-for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire", "Can't Remember to Forget You — Classic", "Can't Remember to Forget You — Modern"]) {
+for (const base of [
+  "He's a Pirate",
+  "The NeverEnding Story",
+  "Carol of the Bells",
+  "The Lord of the Rings — The Shire",
+  "Can't Remember to Forget You — Classic",
+  "Can't Remember to Forget You — Modern",
+]) {
   for (const level of ["easy", "intermediate"] as const) registerLeveledTitle(base, level);
 }
 
-for (const base of ["Can't Remember to Forget You — Classic", "Can't Remember to Forget You — Modern"]) registerLeveledTitle(base, "very-easy");
+for (const base of [
+  "Can't Remember to Forget You — Classic",
+  "Can't Remember to Forget You — Modern",
+])
+  registerLeveledTitle(base, "very-easy");
 const previousClassic = "Shakira ft. Rihanna — Can't Remember to Forget You";
 registerTitleAlias(previousClassic, "Can't Remember to Forget You — Classic", "very-easy");
-for (const label of ["Facile", "Easy"]) registerTitleAlias(previousClassic + " (" + label + ")", "Can't Remember to Forget You — Classic", "easy");
-for (const label of ["Intermédiaire", "Intermediate"]) registerTitleAlias(previousClassic + " (" + label + ")", "Can't Remember to Forget You — Classic", "intermediate");
+for (const label of ["Facile", "Easy"])
+  registerTitleAlias(
+    previousClassic + " (" + label + ")",
+    "Can't Remember to Forget You — Classic",
+    "easy"
+  );
+for (const label of ["Intermédiaire", "Intermediate"])
+  registerTitleAlias(
+    previousClassic + " (" + label + ")",
+    "Can't Remember to Forget You — Classic",
+    "intermediate"
+  );
 
 export const BUILTIN_SHEETS: [string, string][] = [
-  ["Can't Remember to Forget You — Classique (Très facile)", "songs/shakira-cant-remember.musicxml"],
-  ["Can't Remember to Forget You — Classique (Facile)", "songs/shakira-cant-remember-facile.musicxml"],
-  ["Can't Remember to Forget You — Classique (Intermédiaire)", "songs/shakira-cant-remember-intermediaire.musicxml"],
-  ["Can't Remember to Forget You — Moderne (Très facile)", "songs/shakira-cant-remember-moderne.musicxml"],
-  ["Can't Remember to Forget You — Moderne (Facile)", "songs/shakira-cant-remember-moderne-facile.musicxml"],
-  ["Can't Remember to Forget You — Moderne (Intermédiaire)", "songs/shakira-cant-remember-moderne-intermediaire.musicxml"],
-  ["The Lord of the Rings — The Shire (Intermédiaire)", "songs/lotr-the-shire-intermediaire.musicxml"],
+  [
+    "Can't Remember to Forget You — Classique (Très facile)",
+    "songs/shakira-cant-remember.musicxml",
+  ],
+  [
+    "Can't Remember to Forget You — Classique (Facile)",
+    "songs/shakira-cant-remember-facile.musicxml",
+  ],
+  [
+    "Can't Remember to Forget You — Classique (Intermédiaire)",
+    "songs/shakira-cant-remember-intermediaire.musicxml",
+  ],
+  [
+    "Can't Remember to Forget You — Moderne (Très facile)",
+    "songs/shakira-cant-remember-moderne.musicxml",
+  ],
+  [
+    "Can't Remember to Forget You — Moderne (Facile)",
+    "songs/shakira-cant-remember-moderne-facile.musicxml",
+  ],
+  [
+    "Can't Remember to Forget You — Moderne (Intermédiaire)",
+    "songs/shakira-cant-remember-moderne-intermediaire.musicxml",
+  ],
+  ["Can't Remember to Forget You — Original", "songs/shakira-cant-remember-originale.musicxml"],
+  ["Can't Remember to Forget You — Originale", "songs/shakira-cant-remember-originale.musicxml"],
+  [
+    "The Lord of the Rings — The Shire (Intermédiaire)",
+    "songs/lotr-the-shire-intermediaire.musicxml",
+  ],
   ["The Lord of the Rings — The Shire (Facile)", "songs/lotr-the-shire-facile.musicxml"],
   ["The Lord of the Rings — The Shire", "songs/lotr-the-shire.musicxml"],
   ["Carol of the Bells (Intermédiaire)", "songs/carol-of-the-bells-intermediaire.musicxml"],

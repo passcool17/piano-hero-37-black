@@ -61,7 +61,13 @@ Second hand-written piano-pop arrangement by PassCool (24 bars, 4/4, both hands)
 
 Songs #51–53 are now titled Classique / Classic and keep their numbers. The artist remains on the credit line.
 
-There are now 56 built-in songs. Browser check: `node tests/verify-songs-shakira-moderne.mjs [url] [--shots DIR]`.
+## Can't Remember to Forget You — Original (Dec 30, 2026)
+
+Full-length video transcription of Piano Go Life's piano tutorial (https://youtu.be/wwhVqpdQse0), in the original B minor key at the video's tempo (138 BPM, 116 bars, 3 min 22 s, 2 503 notes: 670 RH, 1 833 LH). Placed in the new **Originale / Original** difficulty class (above Intermediate, explicit exception for this class only). Every note outside C2–C5 (526 RH notes) is octave-folded into C#2–B4, with 113 fold duplicates removed. Recommended PSS-A50 voice: 001 Grand Piano.
+
+- #57 `shakira-cant-remember-originale`: Originale / Original — 138 BPM.
+
+There are now 57 built-in songs. Browser check: `node tests/verify-songs-shakira-moderne.mjs [url] [--shots DIR]`.
 
 ## Development & Verification
 
@@ -99,7 +105,7 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
-Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 56 songs.
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 57 songs.
 
 ## Song picker at launch
 

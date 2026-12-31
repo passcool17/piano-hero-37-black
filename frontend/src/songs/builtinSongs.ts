@@ -9,14 +9,28 @@
  */
 import { useAppStore } from "../store/useAppStore";
 import { blackThemeAt } from "../utils/blackThemes";
-import { localizedSongTitle, registerLeveledTitle, registerTitleAlias, titleWithLevel } from "./songTitles";
+import {
+  localizedSongTitle,
+  registerLeveledTitle,
+  registerTitleAlias,
+  titleWithLevel,
+  type TitleLevel,
+} from "./songTitles";
 
-export type Difficulty = "very-easy" | "easy" | "intermediate";
+export type Difficulty = "very-easy" | "easy" | "intermediate" | "original";
+
+export const DIFFICULTY_ORDER: Record<Difficulty, number> = {
+  "very-easy": 0,
+  easy: 1,
+  intermediate: 2,
+  original: 3,
+};
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   "very-easy": "Very Easy",
   easy: "Easy",
   intermediate: "Intermediate",
+  original: "Original",
 };
 
 export interface BuiltinSong {
@@ -27,10 +41,12 @@ export interface BuiltinSong {
   file: string;
   leftHand: string;
   rightHand: string;
-  /** Beginner difficulty level, shown as a pill on the song card and in the song menu */
+  /** Difficulty level, shown as a pill on the song card and in the song menu */
   difficulty: Difficulty;
+  /** Explicit exception allowing a song above intermediate (only for the Originale class) */
+  allowAboveIntermediate?: boolean;
   /** Level shown after the title; the suffix is translated into the current language */
-  titleLevel?: Difficulty;
+  titleLevel?: TitleLevel;
   /** Composer shown on the song card */
   composer?: string;
   sheet?: string;
@@ -653,7 +669,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     title: "Eternia (piano solo)",
     composer: "Daniel Pemberton",
     arranger: "rmxmusicprojects",
-    subtitle: "Daniel Pemberton · arr. rmxmusicprojects · intermediate · left hand blue, right hand yellow",
+    subtitle:
+      "Daniel Pemberton · arr. rmxmusicprojects · intermediate · left hand blue, right hand yellow",
     file: "songs/eternia-piano-solo.mid",
     sheet: "songs/eternia-piano-solo.musicxml",
     leftHand: "#4fc3dc",
@@ -698,7 +715,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     composer: "Shakira ft. Rihanna",
     arranger: "PassCool",
     reference: "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ",
-    subtitle: "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
+    subtitle:
+      "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
     file: "songs/shakira-cant-remember-intermediaire.mid",
     sheet: "songs/shakira-cant-remember-intermediaire.musicxml",
     leftHand: "#4fc3dc",
@@ -743,13 +761,29 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     composer: "Shakira ft. Rihanna",
     arranger: "PassCool",
     reference: "Reference: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0",
-    subtitle: "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
+    subtitle:
+      "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
     file: "songs/shakira-cant-remember-moderne-intermediaire.mid",
     sheet: "songs/shakira-cant-remember-moderne-intermediaire.musicxml",
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
-
+  {
+    id: "shakira-cant-remember-originale",
+    order: 57,
+    difficulty: "original",
+    allowAboveIntermediate: true,
+    title: "Can't Remember to Forget You — Original",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool, after Piano Go Life",
+    reference: "Reference: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0",
+    subtitle:
+      "Shakira & Rihanna · Transcription: PassCool, after Piano Go Life · original · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-originale.mid",
+    sheet: "songs/shakira-cant-remember-originale.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
 ];
 
 /**
@@ -807,7 +841,11 @@ export const WARMUP_SONGS: BuiltinSong[] = [
   },
 ];
 
-registerTitleAlias("Shakira ft. Rihanna — Can't Remember to Forget You", "Can't Remember to Forget You — Classic", "very-easy");
+registerTitleAlias(
+  "Shakira ft. Rihanna — Can't Remember to Forget You",
+  "Can't Remember to Forget You — Classic",
+  "very-easy"
+);
 for (const level of ["easy", "intermediate"] as const) {
   for (const lang of ["en", "fr"] as const)
     registerTitleAlias(
@@ -822,6 +860,8 @@ for (const song of BUILTIN_SONGS) {
   if (song.titleLevel) {
     registerLeveledTitle(song.title, song.titleLevel);
     song.title = titleWithLevel(song.title, song.titleLevel);
+  } else {
+    song.title = localizedSongTitle(song.title);
   }
 }
 
