@@ -128,6 +128,13 @@ describe("song countdown", () => {
     syncEngine.setTempoMultiplier(speed);
     const start = vi.spyOn((syncEngine as unknown as { clock: { start: (seconds: number) => Promise<void> } }).clock, "start");
     await syncEngine.play();
+    // At 50%, the 4 s fall takes 8 s: 2 s of lead-in before the countdown.
+    if (speed === 0.5) {
+      expect(syncEngine.countdown).toBeNull();
+      expect(syncEngine.countingDown).toBe(true);
+      expect(syncEngine.leadInSeconds).toBe(-4);
+      await vi.advanceTimersByTimeAsync(2000);
+    }
     for (const [i, phase] of ["3", "2", "1"].entries()) {
       expect(syncEngine.countdown?.phase).toBe(phase);
       expect(audio.playCountdownClick).toHaveBeenCalledTimes(i + 1);
@@ -144,6 +151,7 @@ describe("song countdown", () => {
     expect(start).toHaveBeenCalledWith(0);
     expect(audio.playCountdownClick).toHaveBeenCalledTimes(4);
     syncEngine.startSection(5);
+    // This section has no notes, so no extra lead-in is needed.
     for (const phase of ["3", "2", "1"]) {
       expect(syncEngine.countdown?.phase).toBe(phase);
       await vi.advanceTimersByTimeAsync(1999);
@@ -155,14 +163,53 @@ describe("song countdown", () => {
     expect(start).toHaveBeenLastCalledWith(5);
     syncEngine.setLoopPoints(0, 5);
     syncEngine.startSection(0);
-    await vi.advanceTimersByTimeAsync(6000);
+    const extra = speed === 0.5 ? 2000 : 0;
+    await vi.advanceTimersByTimeAsync(6000 + extra);
     eng.onTick(5);
+    if (extra) {
+      expect(syncEngine.countingDown).toBe(true);
+      await vi.advanceTimersByTimeAsync(extra);
+    }
     expect(syncEngine.countdown?.phase).toBe("3");
     await vi.advanceTimersByTimeAsync(5999);
     expect(syncEngine.countdown?.phase).toBe("1");
     await vi.advanceTimersByTimeAsync(1);
     expect(syncEngine.countdown?.phase).toBe("go");
     start.mockRestore();
+  });
+
+  it.each([
+    [4, 1, 0, 0],
+    [4, 0.5, 0, 2000],
+    [8, 1, 0, 2000],
+    [4, 0.5, 3, 0],
+  ])("visual lead-in: fall window %s s, speed %s, first note at %s s", async (windowS, speed, first, extra) => {
+    syncEngine.setFallWindow(() => windowS);
+    try {
+      await syncEngine.loadDocument(doc([note("a", 60, first)]));
+      syncEngine.setTempoMultiplier(speed);
+      await syncEngine.play();
+      expect(syncEngine.leadInSeconds).toBeCloseTo(-((6000 + extra) / 1000) * speed);
+      expect(first - syncEngine.leadInSeconds!).toBeGreaterThanOrEqual(windowS - 1e-9);
+      await vi.advanceTimersByTimeAsync(extra);
+      expect(syncEngine.countdown?.phase).toBe("3");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(syncEngine.leadInSeconds).toBeCloseTo(-3 * speed);
+      expect(syncEngine.state.currentSeconds).toBe(0);
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(syncEngine.state.currentSeconds).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(syncEngine.countdown?.phase).toBe("go");
+      expect(syncEngine.leadInSeconds).toBeNull();
+
+      syncEngine.startSection(0);
+      await vi.advanceTimersByTimeAsync(500);
+      syncEngine.pause();
+      expect(syncEngine.leadInSeconds).toBeNull();
+      expect(syncEngine.countingDown).toBe(false);
+    } finally {
+      syncEngine.setFallWindow(null);
+    }
   });
 
   it("keeps the Go! overlay at one beat", () => {

@@ -31,6 +31,7 @@ import {
 } from "../components/Hero/HeroScore";
 import "../engine/HeroScore";
 import { SongCountdown } from "../components/Hero/SongCountdown";
+import { HandToggle, PracticeHandPanel } from "../components/Transport/HandToggle";
 import { PssRecommendPanel } from "../components/Hero/PssRecommendPanel";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
@@ -629,6 +630,7 @@ export function PracticeView() {
         {startSongs && <StartSongPicker onClose={closeStartSongs} />}
         <SongSwitcher />
         {doc && appMode === "practice" && <SongCountdown />}
+        {doc && appMode === "practice" && !startSongs && <PracticeHandPanel />}
         <PssRecommendPanel />
         <HeroHud focus={focus} />
         {layoutMode !== "sheet" && <HeroFeedback />}
@@ -767,6 +769,7 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
         role="region"
         aria-label="Songs"
       >
+        <HandToggle place="home" />
         <BuiltinSongButtons />
 
         {/* Short landscape screens: only the two song buttons, so nothing is cut off */}

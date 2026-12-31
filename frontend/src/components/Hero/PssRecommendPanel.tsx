@@ -1,3 +1,4 @@
+import { HandToggle } from "../Transport/HandToggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currentLang } from "../../i18n";
 import { pssTuningText, tuningOf } from "../../utils/tuning";
@@ -166,7 +167,7 @@ export function PssRecommendPanel() {
     >
       <div
         style={{
-          width: "min(420px, 100%)",
+          width: "min(520px, 100%)",
           maxHeight: "92vh",
           overflow: "hidden",
           display: "flex",
@@ -217,6 +218,12 @@ export function PssRecommendPanel() {
             <dt style={{ color: "#d4d4d8" }}>{t.motion}</dt>
             <dd style={{ margin: 0 }}>{t.motionHint}</dd>
           </dl>
+          <div style={{ marginTop: 12 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>
+              {lang === "fr" ? "Mains" : "Hands"}
+            </div>
+            <HandToggle place="recommend" />
+          </div>
           <p style={{ margin: "8px 0 6px", fontSize: 12, color: "#a1a1aa" }}>{t.note}</p>
           <button
             type="button"

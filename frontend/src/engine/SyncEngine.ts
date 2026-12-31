@@ -134,10 +134,33 @@ class SyncEngine {
   /** Paused or moved to another section before starting: count down on the next play */
   private pendingCountdown = false;
   private countdownClick = true;
+  /** End of the visual lead-in and countdown (performance.now), null when the song is running or stopped. */
+  private leadEndAt: number | null = null;
+  private fallWindow: () => number = () => 4;
 
-  /** True during 3, 2, 1: the song clock is held and nothing is scored. */
+  /** The falling-notes view reports how many song seconds a note takes to cross the highway. */
+  setFallWindow(provider: (() => number) | null) {
+    this.fallWindow = provider ?? (() => 4);
+  }
+
+  /** Visual song time during the lead-in: before the start position, advancing toward it. */
+  get leadInSeconds(): number | null {
+    if (this.leadEndAt === null) return null;
+    const remaining = Math.max(0, this.leadEndAt - performance.now()) / 1000;
+    return this.countdownFrom - remaining * this._state.tempoMultiplier;
+  }
+
+  get leadInId(): number {
+    return this.countdownId;
+  }
+
+  get leadInStart(): number {
+    return this.countdownFrom;
+  }
+
+  /** True during the lead-in and 3, 2, 1: the song clock is held and nothing is scored. */
   get countingDown(): boolean {
-    return this._countdown !== null && this._countdown.phase !== "go";
+    return this.leadEndAt !== null || (this._countdown !== null && this._countdown.phase !== "go");
   }
 
   get countdown(): CountdownState | null {
@@ -333,8 +356,28 @@ class SyncEngine {
     this.countdownId++;
     this.seekTo(startFrom);
     bus.emit("transport:tick", { seconds: startFrom, tick: 0 });
+    const first = this.doc?.notes.find((n) => n.startSeconds >= startFrom);
+    const speed = this._state.tempoMultiplier || 1;
+    const countdownMs = COUNTDOWN_BEAT_MS * 3;
+    let extraMs = 0;
+    if (first) {
+      const neededMs = ((this.fallWindow() - (first.startSeconds - startFrom)) / speed) * 1000;
+      extraMs = Math.max(0, Math.ceil(neededMs - countdownMs));
+    }
+    this.leadEndAt = performance.now() + countdownMs + extraMs;
     this.emitState("playing"); // The transport shows Pause during the countdown
-    this._showCountdownBeat(0);
+    if (extraMs > 0) {
+      // The fall is longer than the 6 s countdown: let the notes fall first.
+      this.setCountdown(null);
+      const generation = this.countdownGeneration;
+      this.countdownTimer = setTimeout(() => {
+        this.countdownTimer = null;
+        if (generation !== this.countdownGeneration || !this.doc) return;
+        this._showCountdownBeat(0);
+      }, extraMs);
+    } else {
+      this._showCountdownBeat(0);
+    }
   }
 
   private _showCountdownBeat(beat: number) {
@@ -343,7 +386,12 @@ class SyncEngine {
     this.setCountdown({ phase: phases[beat], beatMs, id: this.countdownId });
     if (this.countdownClick) this.audio.playCountdownClick?.(beat === 3);
     const generation = this.countdownGeneration;
-    this._armCountdownTimer(beat, generation, beatMs);
+    // Keep the end of the countdown aligned with the falling notes.
+    const delay =
+      beat < 3 && this.leadEndAt !== null
+        ? Math.max(0, this.leadEndAt - (2 - beat) * COUNTDOWN_BEAT_MS - performance.now())
+        : beatMs;
+    this._armCountdownTimer(beat, generation, delay);
   }
 
   private _armCountdownTimer(beat: number, generation: number, delay: number) {
@@ -356,6 +404,7 @@ class SyncEngine {
         this._showCountdownBeat(beat + 1);
       } else if (beat === 2) {
         // On the fourth beat the song starts and "Go!" is shown over it.
+        this.leadEndAt = null;
         this._showCountdownBeat(3);
         void this._startPlayback(this.countdownFrom);
       } else {
@@ -366,6 +415,7 @@ class SyncEngine {
 
   private _cancelCountIn() {
     this.countdownGeneration++;
+    this.leadEndAt = null;
     if (this.countdownTimer !== null) clearTimeout(this.countdownTimer);
     this.countdownTimer = null;
     if (this._countdown) this.setCountdown(null);
@@ -401,13 +451,10 @@ class SyncEngine {
 
   seek(seconds: number) {
     if (this.countingDown) {
-      // Stay in the countdown, now waiting at the new position
+      // Restart the lead-in at the new position so its notes also enter from the top.
       bus.emit("transport:seek", { seconds });
       this.audio.stopAll();
-      this.seekTo(seconds);
-      this.countdownFrom = seconds;
-      bus.emit("transport:tick", { seconds, tick: 0 });
-      this.emitState(this._state.status);
+      this._beginCountdown(seconds);
       return;
     }
     const wasPlaying = this._state.status === "playing" || this._state.status === "waiting";
