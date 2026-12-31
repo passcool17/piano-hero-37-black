@@ -12,7 +12,8 @@ import type {
   ImpactStyle,
 } from "../../store/useAppStore";
 import { COLOR_PRESET_VALUES, INSTRUMENT_LABELS } from "../../store/useAppStore";
-import { useState, createContext, useContext, useEffect, useRef } from "react";
+import { useState, createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { keepScreenOn, setKeepScreenOn, subscribeKeepScreenOn } from "../../utils/screenWakeLock";
 import { countFingerEdits } from "../../utils/fingerEdits";
 import { clearAllData } from "../../store/persistence";
 import {
@@ -156,6 +157,29 @@ function Toggle({
         />
       </span>
     </button>
+  );
+}
+
+function KeepScreenOnRow() {
+  const on = useSyncExternalStore(subscribeKeepScreenOn, keepScreenOn, () => true);
+  const fr = settingsLang() === "fr";
+  return (
+    <div data-testid="settings-keep-screen-on">
+      <Row
+        label={fr ? "Garder l'écran allumé" : "Keep screen on"}
+        sublabel={
+          fr
+            ? "Empêche l'écran de se mettre en veille quand le jeu est affiché"
+            : "Prevents the screen from sleeping while the game is visible"
+        }
+      >
+        <Toggle
+          active={on}
+          onClick={() => setKeepScreenOn(!on)}
+          aria-label={fr ? "Garder l'écran allumé" : "Keep screen on"}
+        />
+      </Row>
+    </div>
   );
 }
 
@@ -881,6 +905,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 aria-label={settingsLang() === "fr" ? "Fonctions avancées" : "Advanced controls"}
               />
             </Row>
+            <KeepScreenOnRow />
           </Section>
 
           {/* -- Computer keyboard piano (Piano Hero 37 option, off by default) -- */}

@@ -166,3 +166,8 @@ The service worker is now frontend/src/sw.ts (vite-plugin-pwa injectManifest). I
 
 Check: node tests/verify-sw-update.mjs <fromDir> <toDir> [--saved] [--library] [--stale-index] [--shots DIR] [--label NAME]
 
+## Keep screen on (2026-12-31)
+
+While the game page is visible (song select, play and pause), the Screen Wake Lock API keeps the screen from sleeping. The lock is released when the page is hidden and requested again when it becomes visible or when the system drops it. Settings → Interface → « Garder l'écran allumé » / "Keep screen on" is on by default and saved in localStorage as ph37b-keep-screen-on. Browsers without the API, and denied requests, are silently ignored.
+
+Check: node tests/verify-wakelock.mjs <url> [--shots DIR] [--real-only|--live]
