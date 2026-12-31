@@ -9,8 +9,8 @@ import {
 } from "../utils/pssRecommendations";
 
 describe("PSS-A50 recommended settings", () => {
-  it("covers all 57 built-in songs", () => {
-    expect(BUILTIN_SONGS).toHaveLength(57);
+  it("covers all 58 built-in songs", () => {
+    expect(BUILTIN_SONGS).toHaveLength(58);
     for (const song of BUILTIN_SONGS) {
       expect(SONG_MOODS[song.id], song.id).toBeTruthy();
       const rec = recommendPss(song.id);

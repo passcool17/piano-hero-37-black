@@ -118,6 +118,7 @@ export const SONG_MOODS: Record<string, PssMood> = {
   "shakira-cant-remember-moderne-facile": "electric",
   "shakira-cant-remember-moderne-intermediaire": "electric",
   "shakira-cant-remember-originale": "piano",
+  "eternia-originale": "brass",
   "warmup-c-major-scale": "piano",
   "warmup-five-finger": "piano",
   "warmup-basic-chords": "piano",

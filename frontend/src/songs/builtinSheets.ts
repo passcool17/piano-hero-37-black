@@ -62,6 +62,8 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ],
   ["Can't Remember to Forget You — Original", "songs/shakira-cant-remember-originale.musicxml"],
   ["Can't Remember to Forget You — Originale", "songs/shakira-cant-remember-originale.musicxml"],
+  ["Eternia — Original", "songs/eternia-originale.musicxml"],
+  ["Eternia — Originale", "songs/eternia-originale.musicxml"],
   [
     "The Lord of the Rings — The Shire (Intermédiaire)",
     "songs/lotr-the-shire-intermediaire.musicxml",

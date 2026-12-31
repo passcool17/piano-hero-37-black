@@ -12,10 +12,12 @@ const FRENCH_BASES: Record<string, string> = {
   "Can't Remember to Forget You — Classic": "Can't Remember to Forget You — Classique",
   "Can't Remember to Forget You — Modern": "Can't Remember to Forget You — Moderne",
   "Can't Remember to Forget You — Original": "Can't Remember to Forget You — Originale",
+  "Eternia — Original": "Eternia — Originale",
 };
 
 const STANDALONE_FR_TO_EN: Record<string, string> = {
   "Can't Remember to Forget You — Originale": "Can't Remember to Forget You — Original",
+  "Eternia — Originale": "Eternia — Original",
 };
 
 /** "He's a Pirate" + "easy" -> "He's a Pirate (Easy)" / "He's a Pirate (Facile)" */

@@ -67,7 +67,15 @@ Full-length video transcription of Piano Go Life's piano tutorial (https://youtu
 
 - #57 `shakira-cant-remember-originale`: Originale / Original — 138 BPM.
 
-There are now 57 built-in songs. Browser check: `node tests/verify-songs-shakira-moderne.mjs [url] [--shots DIR]`.
+There are now 57 built-in songs.
+
+## Eternia — Original (Dec 30, 2026)
+
+Full piano solo arrangement by rmxmusicprojects of Masters of the Universe (2026) Eternia, music by Daniel Pemberton, transcribed from the supplied sheet at the written tempo (130 BPM, 103 bars, 3 min 10 s) in the original key, E minor. Placed in the Originale / Original class. Notes outside C2–C5 are octave-folded (501 notes); 243 duplicates created by the fold were removed. Credit: Arrangement : rmxmusicprojects / Arrangement: rmxmusicprojects. Recommended PSS-A50 voice: 028 Trumpet. Eternia #50 is unchanged.
+
+- #58 eternia-originale: Originale / Original — 130 BPM.
+
+There are now 58 built-in songs. Browser check: `node tests/verify-songs-shakira-moderne.mjs [url] [--shots DIR]`.
 
 ## Development & Verification
 
@@ -105,7 +113,7 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
-Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 57 songs.
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 58 songs.
 
 ## Song picker at launch
 

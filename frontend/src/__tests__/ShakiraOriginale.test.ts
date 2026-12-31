@@ -46,7 +46,7 @@ describe("Song #57 — Can't Remember to Forget You — Originale", () => {
       }
     }
     const flagged = BUILTIN_SONGS.filter((s) => s.allowAboveIntermediate);
-    expect(flagged.map((s) => s.id)).toEqual([ID]);
+    expect(flagged.map((s) => s.id)).toEqual([ID, "eternia-originale"]);
   });
 
   it("uses the requested FR/EN titles, artist line, credits, reference and PSS voice", async () => {

@@ -784,6 +784,21 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
+  {
+    id: "eternia-originale",
+    order: 58,
+    difficulty: "original",
+    allowAboveIntermediate: true,
+    title: "Eternia — Original",
+    composer: "Daniel Pemberton",
+    arranger: "rmxmusicprojects",
+    subtitle:
+      "Daniel Pemberton · Arrangement: rmxmusicprojects · original · left hand blue, right hand yellow",
+    file: "songs/eternia-originale.mid",
+    sheet: "songs/eternia-originale.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
 ];
 
 /**

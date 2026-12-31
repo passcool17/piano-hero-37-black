@@ -32,7 +32,9 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 - #57 Can't Remember to Forget You — Originale / Original, `shakira-cant-remember-originale`: new `original` difficulty class (above intermediate, explicit exception); 116 bars, 138 BPM, 2 503 notes (670 RH, 1 833 LH), 3 min 22 s; original key B minor; C#2–B4 (526 RH notes octave-folded, 113 duplicates removed); PSS-A50 001 Grand Piano.
 
-- #51–57 all play at the game's global A4 = 432 Hz tuning (browser audio). The PSS-A50 itself is set to 432.0 Hz in Function → Tuning; octave recommendation remains 00.
+- #58 Eternia — Originale / Original, eternia-originale: Originale class (allowAboveIntermediate); full piano solo by rmxmusicprojects, 103 bars, 130 BPM, 3 min 10 s; original key E minor (one sharp); 1 566 notes after tie merge and fold (949 RH, 617 LH); 501 notes octave-folded into C2–C5, 243 fold duplicates removed, plus 4 written unisons removed; PSS-A50 028 Trumpet. Eternia #50 unchanged. Video https://youtu.be/iYIfiNYiRUU not checked.
+
+- #51–58 all play at the game's global A4 = 432 Hz tuning (browser audio). The PSS-A50 itself is set to 432.0 Hz in Function → Tuning; octave recommendation remains 00.
 
 - Saved built-in songs remember their song id and the content hash of their MIDI and sheet music. When either file changes, unmodified auto-saved copies are updated in the same library card, and restoring the last song opens the new version. Edited copies are kept and labelled "(old version)" / « (ancienne version) ». Test: frontend/src/**tests**/BuiltinLibraryUpdate.test.ts.
 
@@ -43,6 +45,8 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 - Can't Remember to Forget You — Moderne / Modern: Arrangement : PassCool / Arrangement: PassCool. Listening reference only: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0. Copyrighted music; personal non-commercial arrangement.
 
 - Shakira ft. Rihanna — Can't Remember to Forget You: Arrangement : PassCool / Arrangement: PassCool. Listening reference only: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ. Copyrighted music; simplified hand-written arrangement for this personal game.
+
+- Eternia — Originale / Original: Arrangement : rmxmusicprojects / Arrangement: rmxmusicprojects. Music by Daniel Pemberton. Source sheet: Eternia-piano-solo-rmxmusicprojects.pdf. Copyrighted music; personal non-commercial transcription of the full piano solo.
 
 - Eternia (piano solo): Masters of the Universe (2026), music by Daniel Pemberton, piano solo arrangement by rmxmusicprojects (PDF supplied by Pascal). Copyrighted music; simplified for this personal game.
 
