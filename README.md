@@ -47,7 +47,7 @@ Hand-written simplified arrangement by PassCool (20 bars, 4/4, both hands), base
 - #52 `shakira-cant-remember-facile`: Facile / Easy — 112 BPM, added eighth notes, root and fifth in the left hand.
 - #53 `shakira-cant-remember-intermediaire`: Intermédiaire / Intermediate — 124 BPM, added harmony notes and a moving left hand.
 
-Songs #51–53 are appended after #50, so songs #1–50 keep their numbers. The original is in B minor; published tempo measurements vary (about 137–138 BPM for the recording, 105–130 BPM in piano arrangements). This arrangement is transposed down two semitones to A minor and uses only white keys, from D2 to C5. Recommended PSS-A50 voice: 009 Nylon Guitar, for the song's guitar-driven ska and reggae feel.
+Songs #51–53 are appended after #50, so songs #1–50 keep their numbers. The original is in B minor; published tempo measurements vary (about 137–138 BPM for the recording, 105–130 BPM in piano arrangements). All three Classic levels are in the original B minor, from E2 to B4. In bar 15, the right-hand phrase is lowered by one octave to stay within C2–C5. Recommended PSS-A50 voice: 009 Nylon Guitar, for the song's guitar-driven ska and reggae feel.
 
 There were 53 built-in songs after the Classic arrangement was added. Browser check: `node tests/verify-songs-shakira.mjs [url] [--shots DIR]`.
 

@@ -26,9 +26,11 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 - #50 Eternia (piano solo), `eternia-piano-solo`: intermediate, 21 bars from page 1, 104 BPM (sheet 130). Existing Eternia #1 unchanged.
 
-- #51–53 Can't Remember to Forget You — Classique / Classic, `shakira-cant-remember`, `-facile`, `-intermediaire`: very easy, easy, intermediate; 20 bars, 100 / 112 / 124 BPM; B minor down two semitones to A minor; D2–C5; PSS-A50 009 Nylon Guitar.
+- #51–53 Can't Remember to Forget You — Classique / Classic, `shakira-cant-remember`, `-facile`, `-intermediaire`: very easy, easy, intermediate; 20 bars, 100 / 112 / 124 BPM; original key B minor; E2–B4; right hand lowered one octave in bar 15; PSS-A50 009 Nylon Guitar.
 
 - #54–56 Can't Remember to Forget You — Moderne / Modern, `shakira-cant-remember-moderne`, `-facile`, `-intermediaire`: very easy, easy, intermediate; 24 bars, 116 / 128 / 138 BPM; original key B minor; PSS-A50 002 Electric Piano 1.
+
+- #51–56 all play at the game's global A4 = 432 Hz tuning (browser audio). The PSS-A50 itself is set to 432.0 Hz in Function → Tuning; octave recommendation remains 00.
 
 ## Resources & Licences
 
