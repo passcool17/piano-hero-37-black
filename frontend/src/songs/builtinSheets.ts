@@ -4,11 +4,14 @@
  */
 import { localizedSongTitle, registerLeveledTitle } from "./songTitles";
 
-for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire"]) {
+for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire", "Shakira ft. Rihanna — Can't Remember to Forget You"]) {
   for (const level of ["easy", "intermediate"] as const) registerLeveledTitle(base, level);
 }
 
 export const BUILTIN_SHEETS: [string, string][] = [
+  ["Shakira ft. Rihanna — Can't Remember to Forget You (Intermédiaire)", "songs/shakira-cant-remember-intermediaire.musicxml"],
+  ["Shakira ft. Rihanna — Can't Remember to Forget You (Facile)", "songs/shakira-cant-remember-facile.musicxml"],
+  ["Shakira ft. Rihanna — Can't Remember to Forget You", "songs/shakira-cant-remember.musicxml"],
   ["The Lord of the Rings — The Shire (Intermédiaire)", "songs/lotr-the-shire-intermediaire.musicxml"],
   ["The Lord of the Rings — The Shire (Facile)", "songs/lotr-the-shire-facile.musicxml"],
   ["The Lord of the Rings — The Shire", "songs/lotr-the-shire.musicxml"],

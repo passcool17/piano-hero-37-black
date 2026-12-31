@@ -15,7 +15,7 @@ check("exactly one og:image", count(/property=["']og:image["']/g) === 1, count(/
 check("exactly one og:url", count(/property=["']og:url["']/g) === 1, count(/property=["']og:url["']/g));
 check("exactly one twitter:image", count(/name=["']twitter:image["']/g) === 1, count(/name=["']twitter:image["']/g));
 check("share urls stay on /piano-hero-37-black/", !html.includes("/bach-to-basics/") && html.includes("https://passcool17.github.io/piano-hero-37-black/og-image.png"));
-check("share description says 50 songs", /50 songs/.test(html) && !/12 chansons faciles/.test(html));
+check("share description says 53 songs", /53 songs/.test(html) && !/12 chansons faciles/.test(html));
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 

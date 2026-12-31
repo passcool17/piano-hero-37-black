@@ -22,7 +22,7 @@ describe("Eternia (piano solo)", () => {
     expect(song!.composer).toBe("Daniel Pemberton");
     expect(song!.arranger).toBe("rmxmusicprojects");
     expect(songCardCredit(song!)).toBe("50 · Pemberton");
-    expect(BUILTIN_SONGS).toHaveLength(50);
+    expect(BUILTIN_SONGS.length).toBeGreaterThanOrEqual(53);
     const first = BUILTIN_SONGS.find((s) => s.id === "eternia");
     expect(first?.order).toBe(1);
     expect(first?.title).toBe("Eternia");

@@ -659,6 +659,50 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
+  {
+    id: "shakira-cant-remember",
+    order: 51,
+    difficulty: "very-easy",
+    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · very easy · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember.mid",
+    sheet: "songs/shakira-cant-remember.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "shakira-cant-remember-facile",
+    order: 52,
+    difficulty: "easy",
+    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    titleLevel: "easy",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · easy · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-facile.mid",
+    sheet: "songs/shakira-cant-remember-facile.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "shakira-cant-remember-intermediaire",
+    order: 53,
+    difficulty: "intermediate",
+    title: "Shakira ft. Rihanna — Can't Remember to Forget You",
+    titleLevel: "intermediate",
+    composer: "Shakira ft. Rihanna",
+    arranger: "PassCool",
+    reference: "Reference: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ",
+    subtitle: "Shakira ft. Rihanna · Arr. PassCool · intermediate · left hand blue, right hand yellow",
+    file: "songs/shakira-cant-remember-intermediaire.mid",
+    sheet: "songs/shakira-cant-remember-intermediaire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
 ];
 
 /**
@@ -826,6 +870,7 @@ const SHORT_COMPOSER: Record<string, string> = {
   "Mykola Leontovych": "Leontovych",
   "Howard Shore": "Shore",
   "Daniel Pemberton": "Pemberton",
+  "Shakira ft. Rihanna": "Shakira & Rihanna",
 };
 export function songCardCredit(song: { order: number; composer?: string }): string {
   const c = song.composer?.trim();

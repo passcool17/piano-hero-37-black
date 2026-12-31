@@ -26,7 +26,11 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 - #50 Eternia (piano solo), `eternia-piano-solo`: intermediate, 21 bars from page 1, 104 BPM (sheet 130). Existing Eternia #1 unchanged.
 
+- #51–53 Shakira ft. Rihanna — Can't Remember to Forget You, `shakira-cant-remember`, `-facile`, `-intermediaire`: very easy, easy, intermediate; 20 bars, 100 / 112 / 124 BPM; B minor down two semitones to A minor; D2–C5; PSS-A50 009 Nylon Guitar.
+
 ## Resources & Licences
+
+- Shakira ft. Rihanna — Can't Remember to Forget You: Arrangement : PassCool / Arrangement: PassCool. Listening reference only: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ. Copyrighted music; simplified hand-written arrangement for this personal game.
 
 - Eternia (piano solo): Masters of the Universe (2026), music by Daniel Pemberton, piano solo arrangement by rmxmusicprojects (PDF supplied by Pascal). Copyrighted music; simplified for this personal game.
 

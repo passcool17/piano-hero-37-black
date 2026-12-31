@@ -37,7 +37,19 @@ Simplified bars: tied notes across bars 1–2, 3–4, 5–6, 7–8, 9–10, 11�
 
 Only an Intermediate version was added; Easy and Very Easy versions would need a separate arrangement.
 
-There are 50 built-in songs. Browser check: `node tests/verify-songs-eternia-solo.mjs [url] [--shots DIR] [--only 915x412-fr]`.
+There were 50 built-in songs after Eternia was added. Browser check: `node tests/verify-songs-eternia-solo.mjs [url] [--shots DIR] [--only 915x412-fr]`.
+
+## Shakira ft. Rihanna — Can't Remember to Forget You (Dec 30, 2026)
+
+Hand-written simplified arrangement by PassCool (20 bars, 4/4, both hands), based on public information about the key, chords and melody. Listening reference only: Peter PlutaX, Synthesia tutorial, https://youtu.be/6laH4p0ihZQ. Copyrighted music; personal non-commercial arrangement.
+
+- #51 `shakira-cant-remember`: Très facile / Very Easy — 100 BPM, one whole note per bar in the left hand.
+- #52 `shakira-cant-remember-facile`: Facile / Easy — 112 BPM, added eighth notes, root and fifth in the left hand.
+- #53 `shakira-cant-remember-intermediaire`: Intermédiaire / Intermediate — 124 BPM, added harmony notes and a moving left hand.
+
+Songs #51–53 are appended after #50, so songs #1–50 keep their numbers. The original is in B minor; published tempo measurements vary (about 137–138 BPM for the recording, 105–130 BPM in piano arrangements). This arrangement is transposed down two semitones to A minor and uses only white keys, from D2 to C5. Recommended PSS-A50 voice: 009 Nylon Guitar, for the song's guitar-driven ska and reggae feel.
+
+There are now 53 built-in songs. Browser check: `node tests/verify-songs-shakira.mjs [url] [--shots DIR]`.
 
 ## Development & Verification
 
@@ -75,7 +87,7 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 
 Black keeps its own local data: localStorage keys are prefixed `ph37b-`, and the IndexedDB database is `piano-hero-37-black`. It does not share records or settings with Piano Hero 37.
 
-Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 50 songs.
+Share tags: one `og:image`, one `og:url`, and one `twitter:image`, all under `/piano-hero-37-black/`. The description mentions 53 songs.
 
 ## Song picker at launch
 
