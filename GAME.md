@@ -15,7 +15,8 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 ## Current State (2026-12-30)
 
-- QA PASS sous réserve on 5c4adfc. Open P2: single-hit smoke is faint on the tablet tier; accepted pending Pascal.
+- QA PASS sous réserve on 5c4adfc. The subsequent change puts smoke and spores behind notes and raises smoke alpha from 0.105 to 0.14; this change has not been tested by QA.
+- Smoke remains faint on the tablet tier: isolated single-hit peak luminance at 2.5 s is 11.92 (previously 9).
 
 - Separate public GitHub repo `passcool17/piano-hero-37-black`, published on GitHub Pages at `https://passcool17.github.io/piano-hero-37-black/`.
 - Pure `#000000` play screen; all weather, geolocation, and time-of-day sky code, UI, and network requests removed.
@@ -105,3 +106,8 @@ Compared with 0192cea, smoke puffs, their initial offsets and their velocities a
 Smoke sprite alpha is 0.105 in every tier, with normal blending. Live smoke is capped at 32 puffs globally and 10 per lane on high quality, and 12 globally and 4 per lane on tablet. Repeated hits add fewer puffs; subsequent bursts add 2 on high and 1 on tablet. New puffs become fainter when local density exceeds 4. Existing puffs keep their full lifetime. Run: node tests/verify-dense-smoke.mjs <url> "" all
 Initial bursts emit 6–8 puffs on high quality and 2 on tablet. Smoke uses a 32 × 32 texture, and smoke sprites with alpha below 0.01 are not drawn.
 On tablet, held-note trickles emit only spores; smoke comes from the initial and final bursts.
+
+## Particles behind notes (2026-12-30)
+
+Smoke and spore layers render above the background and grid, and below the falling-note layer. Smoke sprite alpha is 0.14 in every tier (previously 0.105). Caps, size, motion and lifetime are unchanged.
+Run: node tests/verify-particles-behind.mjs <url> [screenshot.png] [tablet|high]

@@ -883,9 +883,10 @@ export class FallingNotesRenderer {
       this.sustainLineLayer,
       this.sustainTextLayer,
       this.beatLayer,
-      noteLayer,
+      // Smoke and spores rise behind the falling notes, above the background layers.
       this.smokeLayer,
       this.particleLayer,
+      noteLayer,
       this.sustainedNoteLayer,
       this.measureLayer,
       this.flashLayer,
@@ -1722,7 +1723,7 @@ export class FallingNotesRenderer {
           Math.min(
             1,
             fade *
-              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.105 * (p.smokeOpacity ?? 1) : 1.35)
+              (p.kind === "bokeh" ? 0.9 : p.kind === "smoke" ? 0.14 * (p.smokeOpacity ?? 1) : 1.35)
           ) * flick;
         if (p.kind === "smoke") sp.visible = sp.alpha >= 0.01;
         const d =
