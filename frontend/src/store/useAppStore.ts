@@ -8,6 +8,7 @@ import {
   transposeMusicXml,
 } from "../utils/clientScoreConvert";
 import { localizedSongTitle } from "../songs/songTitles";
+import { loadBuiltinFiles, makeBuiltinDocument, updateBuiltinLibrary } from "./builtinLibrary";
 import { TUNING_CENTS_432 } from "../engine/AudioEngine";
 import { create } from "zustand";
 import { syncEngine } from "../engine/SyncEngine";
@@ -288,7 +289,7 @@ export interface AppState {
   inkHistory: InkHistory;
 
   // ── Actions ──────────────────────────────────────────────────────────────
-  loadMidiFile: (file: File) => Promise<void>;
+  loadMidiFile: (file: File, builtinId?: string) => Promise<void>;
   loadMusicXmlFile: (file: File) => Promise<void>;
   /** ABC notation: made into MusicXML by the server, then opened like one */
   loadAbcFile: (file: File) => Promise<void>;
@@ -335,7 +336,7 @@ export interface AppState {
   /** Re-read the library from storage */
   refreshLibrary: () => Promise<void>;
   /** Open a song from the library, with its practice settings */
-  openSong: (id: string) => Promise<void>;
+  openSong: (id: string, cancelled?: () => boolean) => Promise<void>;
   /** Rename a song or (un)mark it as a favourite */
   updateSong: (
     id: string,
@@ -543,10 +544,41 @@ export const useAppStore = create<AppState>((set, get) => {
     inkMode: false,
     inkHistory: { docId: null, past: [], future: [] },
 
-    loadMidiFile: async (file: File) => {
+    loadMidiFile: async (file: File, builtinId?: string) => {
+      userChoices++;
       set({ isLoadingDocument: true, loadError: null });
 
       try {
+        if (builtinId) {
+          await flushDocumentSave();
+          await syncBuiltinLibrary(builtinId);
+          const { ALL_BUILTIN } = await import("../songs/builtinSongs");
+          const song = ALL_BUILTIN.find((s) => s.id === builtinId);
+          if (song) {
+            const files = await loadBuiltinFiles(song);
+            // Open the card this built-in song already has, with the player's edits
+            for (const entry of get().library) {
+              if (entry.builtinId && (entry.builtinId !== builtinId || entry.builtinArchived))
+                continue;
+              const saved = await loadSong(entry.id);
+              if (saved?.builtin?.id === builtinId && !saved.builtin.archived) {
+                await get().openSong(entry.id);
+                return;
+              }
+            }
+            const doc = await makeBuiltinDocument(song, files, newId(), parseMidiInWorker);
+            if (!doc.musicXml && STATIC_HOSTING) doc.musicXml = midiDocToMusicXml(doc);
+            set({ document: doc });
+            // Keep the new card now, so choosing another song can't lose it
+            const entry = entryFromDocument(doc, null, DEFAULT_PRACTICE);
+            putEntry(entry);
+            await saveSong(entry, doc);
+            await setLastSongId(doc.id);
+            requestPersistentStorage();
+            await syncEngine.loadDocument(doc);
+            return;
+          }
+        }
         const rawBuffer = await file.arrayBuffer();
         const id = newId();
         // M4 - strip path separators, control chars; cap length
@@ -558,6 +590,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
         // Parse in Web Worker (transfers rawBuffer ownership)
         const doc = await parseMidiInWorker(rawBuffer, id, title);
+        doc.importedByPlayer = true;
         set({ document: doc });
         await syncEngine.loadDocument(doc);
 
@@ -1211,8 +1244,14 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ library: await listSongs() });
     },
 
-    openSong: async (id) => {
+    openSong: async (id, cancelled) => {
+      // Startup may still be updating saved copies of built-in songs
+      await builtinSync;
+      // Only removed duplicate cards lead to the card that replaced them;
+      // an archived edited copy still opens itself.
+      if (builtinRemoved.has(id)) id = builtinRemoved.get(id)!;
       const doc = await loadSong(id);
+      if (cancelled?.()) return;
       if (!doc) {
         set({ loadError: "Couldn't open this song: it's no longer on this device." });
         await get().refreshLibrary();
@@ -1370,7 +1409,10 @@ useAppStore.subscribe((state, prev) => {
   // arriving from the backend, generated fingering, edits) re-save the song.
   if (state.document !== prev.document && isRestorable(state.document)) {
     clearTimeout(docSaveTimer);
-    docSaveTimer = setTimeout(() => void keepDocumentInLibrary(), 500);
+    docSaveTimer = setTimeout(() => {
+      docSaveTimer = undefined;
+      void keepDocumentInLibrary();
+    }, 500);
   }
   // The open song remembers its practice settings
   if (
@@ -1462,7 +1504,13 @@ async function keepDocumentInLibrary() {
   const existing = library.find((e) => e.id === doc.id) ?? null;
   if (!existing) {
     const fingerprint = songFingerprint(doc.notes);
-    const copy = library.find((e) => e.fingerprint === fingerprint);
+    const copy = library.find(
+      (e) =>
+        e.fingerprint === fingerprint &&
+        // An archived copy never swallows another song with the same notes
+        !e.builtinArchived &&
+        !(doc.builtin && e.builtinId && e.builtinId !== doc.builtin.id)
+    );
     if (copy) {
       await useAppStore.getState().openSong(copy.id);
       useAppStore.setState({
@@ -1480,13 +1528,47 @@ async function keepDocumentInLibrary() {
   }
 }
 
+let builtinSync: Promise<unknown> = Promise.resolve();
+const builtinRemoved = new Map<string, string>();
+
+/** Run migrations one after another (startup and the song picker can overlap). */
+function syncBuiltinLibrary(onlyId?: string): Promise<void> {
+  const run = async () => {
+    try {
+      const changed = await updateBuiltinLibrary(parseMidiInWorker, onlyId);
+      for (const [from, to] of changed) {
+        if (!(await loadSong(from))) builtinRemoved.set(from, to);
+      }
+    } catch (err) {
+      console.warn("Couldn't update saved built-in songs", err);
+    }
+    await useAppStore.getState().refreshLibrary();
+  };
+  const next = builtinSync.then(run, run);
+  builtinSync = next;
+  return next;
+}
+
+async function flushDocumentSave(): Promise<void> {
+  if (docSaveTimer !== undefined) {
+    clearTimeout(docSaveTimer);
+    docSaveTimer = undefined;
+    await keepDocumentInLibrary();
+  }
+}
+
+let userChoices = 0;
+
 /** At startup: read the library and reopen the song from the previous visit. */
 export async function restoreLastDocument(): Promise<void> {
-  await useAppStore.getState().refreshLibrary();
+  const choices = userChoices;
+  await syncBuiltinLibrary();
   const id = await getLastSongId();
   const { document: open, library } = useAppStore.getState();
-  if (!id || open || !library.some((e) => e.id === id)) return;
-  await useAppStore.getState().openSong(id);
+  const cancelled = () => userChoices !== choices || useAppStore.getState().document !== null;
+  if (!id || open || userChoices !== choices || !library.some((e) => e.id === id)) return;
+  // The player's own choice wins over the song from the previous visit
+  await useAppStore.getState().openSong(id, cancelled);
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

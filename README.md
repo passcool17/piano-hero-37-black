@@ -111,3 +111,7 @@ Check: `node tests/verify-start-song-picker.mjs <url> [--shots DIR]`
 
 The sheet shows the composer and, when the MusicXML names one, the arranger as "Arrangement : …" in French or "Arrangement: …" in English. Eternia (piano solo): Daniel Pemberton, arrangement by rmxmusicprojects.
 Check: node tests/verify-sheet-credits.mjs <url> [--shots DIR] (1340x800 French, 1366x768 English). The no-API test closes the launch song picker before importing files.
+
+## Saved built-in songs
+
+When a built-in song changes, its unmodified copy in the device library is updated automatically. Copies with the player's edits (fingering, annotations or a custom title) are kept under the label "(old version)" / « (ancienne version) ».

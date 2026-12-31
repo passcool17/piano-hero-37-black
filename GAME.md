@@ -32,6 +32,8 @@ Visually inspired by Kassia piano videos (inspiration only): glowing crystal fal
 
 - #51–56 all play at the game's global A4 = 432 Hz tuning (browser audio). The PSS-A50 itself is set to 432.0 Hz in Function → Tuning; octave recommendation remains 00.
 
+- Saved built-in songs remember their song id and the content hash of their MIDI and sheet music. When either file changes, unmodified auto-saved copies are updated in the same library card, and restoring the last song opens the new version. Edited copies are kept and labelled "(old version)" / « (ancienne version) ». Test: frontend/src/**tests**/BuiltinLibraryUpdate.test.ts.
+
 ## Resources & Licences
 
 - Can't Remember to Forget You — Moderne / Modern: Arrangement : PassCool / Arrangement: PassCool. Listening reference only: Piano Go Life, piano tutorial, https://youtu.be/wwhVqpdQse0. Copyrighted music; personal non-commercial arrangement.

@@ -897,7 +897,7 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
   const blob = await res.blob();
   const st = useAppStore.getState();
   st.setAppMode("practice");
-  await st.loadMidiFile(new File([blob], song.title + ".mid", { type: "audio/midi" }));
+  await st.loadMidiFile(new File([blob], song.title + ".mid", { type: "audio/midi" }), song.id);
   applyLook(song, true);
   try {
     localStorage.setItem(KEY, song.id);

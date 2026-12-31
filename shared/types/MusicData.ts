@@ -192,6 +192,17 @@ export interface MusicDocument {
   sustainRanges?: SustainRange[];
   /** The photo or PDF the sheet music was read from, to check it against */
   original?: OriginalSource;
+  /** The built-in song and content hash this saved copy came from */
+  builtin?: {
+    id: string;
+    version: string;
+    /** The built-in title when the copy was made, to detect the player's renames */
+    title: string;
+    /** An edited copy of an earlier version, kept as it was */
+    archived?: boolean;
+  };
+  /** A file the player imported: built-in updates never replace it */
+  importedByPlayer?: boolean;
 }
 
 /** A photo (after cropping) or PDF, as it was sent to be read */

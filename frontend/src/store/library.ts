@@ -60,6 +60,10 @@ export interface SongEntry {
   thumbnail?: string | null;
   /** Estimated difficulty, 1 (beginner) to 5 (advanced); absent: not yet */
   level?: number;
+  /** Built-in song this card was saved from */
+  builtinId?: string;
+  /** Edited copy of an earlier built-in version */
+  builtinArchived?: boolean;
 }
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
@@ -112,6 +116,9 @@ export function entryFromDocument(
     practice: existing ? existing.practice : practice,
     thumbnail: existing?.thumbnail,
     level: estimateLevel(doc),
+    ...(doc.builtin
+      ? { builtinId: doc.builtin.id, ...(doc.builtin.archived ? { builtinArchived: true } : {}) }
+      : {}),
   };
 }
 

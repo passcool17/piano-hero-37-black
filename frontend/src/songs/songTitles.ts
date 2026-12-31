@@ -37,6 +37,13 @@ export function registerLeveledTitle(base: string, level: TitleLevel): void {
 
 /** The title in the current language; unknown titles (the player's own files) are unchanged. */
 export function localizedSongTitle(title: string): string {
+  const old = /^(.*) [(](old version|ancienne version)( [0-9]+)?[)]$/.exec(title);
+  if (old) {
+    const k = known.get(old[1]);
+    const base = k ? titleWithLevel(k.base, k.level) : old[1];
+    const label = currentLang() === "fr" ? "ancienne version" : "old version";
+    return base + " (" + label + (old[3] ?? "") + ")";
+  }
   const k = known.get(title);
   return k ? titleWithLevel(k.base, k.level) : title;
 }
