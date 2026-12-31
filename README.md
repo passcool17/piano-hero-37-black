@@ -81,7 +81,8 @@ There are now 58 built-in songs. Browser check: `node tests/verify-songs-shakira
 
 ```bash
 pnpm install
-cd frontend && PAGES_BASE=/piano-hero-37-black/ pnpm build
+cd frontend && PAGES_BASE=/piano-hero-37-black/ pnpm build   # never build gh-pages without PAGES_BASE
+# after the push to gh-pages: bash tests/verify-live-assets.sh
 pnpm --filter frontend test -- --run
 node tests/verify-black.mjs https://passcool17.github.io/piano-hero-37-black/
 ```
