@@ -5,7 +5,7 @@ import { AudioEngine } from "./AudioEngine";
 import type { InstrumentId } from "./AudioEngine";
 import type { MusicDocument, NoteEvent, PlaybackStatus } from "@bach-to-basics/shared";
 import { pedalReleaseTimes } from "../utils/sustainPlayback";
-import { countdownBeatMs, type CountdownState } from "./countdown";
+import { COUNTDOWN_BEAT_MS, countdownBeatMs, type CountdownState } from "./countdown";
 
 interface YTPlayer {
   getCurrentTime(): number;
@@ -129,7 +129,6 @@ class SyncEngine {
   private countdownTimer: ReturnType<typeof setTimeout> | null = null;
   private countdownFrom = 0;
   private countdownId = 0;
-  private countdownDeadline = 0;
   private countdownGeneration = 0;
   private playGeneration = 0;
   /** Paused or moved to another section before starting: count down on the next play */
@@ -339,11 +338,10 @@ class SyncEngine {
   }
 
   private _showCountdownBeat(beat: number) {
-    const beatMs = this._beatMs();
+    const beatMs = beat < 3 ? COUNTDOWN_BEAT_MS : this._beatMs();
     const phases = ["3", "2", "1", "go"] as const;
     this.setCountdown({ phase: phases[beat], beatMs, id: this.countdownId });
     if (this.countdownClick) this.audio.playCountdownClick?.(beat === 3);
-    this.countdownDeadline = performance.now() + beatMs;
     const generation = this.countdownGeneration;
     this._armCountdownTimer(beat, generation, beatMs);
   }
@@ -449,16 +447,6 @@ class SyncEngine {
     // Update clock rate - its setter recalculates _startOffset so currentSeconds
     // stays the same despite the new multiplier.
     this.clock.tempoMultiplier = clamped;
-
-    if (this.countingDown && this._countdown && this.doc) {
-      const old = this._countdown;
-      const beatMs = this._beatMs();
-      const remaining = Math.max(0, this.countdownDeadline - performance.now());
-      const delay = (remaining * beatMs) / old.beatMs;
-      this.countdownDeadline = performance.now() + delay;
-      this.setCountdown({ ...old, beatMs });
-      this._armCountdownTimer(3 - Number(old.phase), this.countdownGeneration, delay);
-    }
 
     // If playing, all Tone.js note:on/note:off callbacks were scheduled at the
     // OLD tempo rate and will now fire at the wrong wall-clock time.

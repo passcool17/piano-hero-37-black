@@ -171,3 +171,9 @@ Check: node tests/verify-sw-update.mjs <fromDir> <toDir> [--saved] [--library] [
 While the game page is visible (song select, play and pause), the Screen Wake Lock API keeps the screen from sleeping. The lock is released when the page is hidden and requested again when it becomes visible or when the system drops it. Settings → Interface → « Garder l'écran allumé » / "Keep screen on" is on by default and saved in localStorage as ph37b-keep-screen-on. Browsers without the API, and denied requests, are silently ignored.
 
 Check: node tests/verify-wakelock.mjs <url> [--shots DIR] [--real-only|--live]
+
+## Fixed countdown (2026-12-31)
+
+The countdown 3, 2, 1 shows each number for a fixed 2 seconds (6 seconds in total), with a soft click on each number, whatever the song tempo or playback speed. The song starts right after "1". This applies to Play, Demo, Replay, restarting a paused countdown, sections and section loops. Resuming after a pause in the middle of a song still continues without a countdown. The look and reduced-motion support are unchanged.
+
+Check: node tests/verify-fixed-countdown.mjs <url> [--shots DIR] [--prefix NAME]

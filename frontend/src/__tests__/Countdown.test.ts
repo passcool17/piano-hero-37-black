@@ -115,7 +115,57 @@ describe("song countdown", () => {
     vi.useRealTimers();
   });
 
-  it("uses one beat at the song tempo and playback speed, within limits", () => {
+  it.each([
+    [138, 1],
+    [138, 0.75],
+    [100, 1],
+    [100, 0.5],
+  ])("counts 3, 2, 1 for 2 s each at %i BPM and speed %s", async (bpm, speed) => {
+    await syncEngine.loadDocument({
+      ...doc([note("a", 60, 0), note("b", 62, 1)]),
+      tempoMap: [{ tick: 0, bpm }],
+    });
+    syncEngine.setTempoMultiplier(speed);
+    const start = vi.spyOn((syncEngine as unknown as { clock: { start: (seconds: number) => Promise<void> } }).clock, "start");
+    await syncEngine.play();
+    for (const [i, phase] of ["3", "2", "1"].entries()) {
+      expect(syncEngine.countdown?.phase).toBe(phase);
+      expect(audio.playCountdownClick).toHaveBeenCalledTimes(i + 1);
+      await vi.advanceTimersByTimeAsync(1000);
+      // Changing the speed during the countdown does not change its timing
+      syncEngine.setTempoMultiplier(i === 0 ? 1.5 : speed);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(syncEngine.countdown?.phase).toBe(phase);
+      expect(syncEngine.state.currentSeconds).toBe(0);
+      expect(start).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    expect(syncEngine.countdown?.phase).toBe("go");
+    expect(start).toHaveBeenCalledWith(0);
+    expect(audio.playCountdownClick).toHaveBeenCalledTimes(4);
+    syncEngine.startSection(5);
+    for (const phase of ["3", "2", "1"]) {
+      expect(syncEngine.countdown?.phase).toBe(phase);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(syncEngine.countdown?.phase).toBe(phase);
+      expect(syncEngine.state.currentSeconds).toBe(5);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    expect(syncEngine.countdown?.phase).toBe("go");
+    expect(start).toHaveBeenLastCalledWith(5);
+    syncEngine.setLoopPoints(0, 5);
+    syncEngine.startSection(0);
+    await vi.advanceTimersByTimeAsync(6000);
+    eng.onTick(5);
+    expect(syncEngine.countdown?.phase).toBe("3");
+    await vi.advanceTimersByTimeAsync(5999);
+    expect(syncEngine.countdown?.phase).toBe("1");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(syncEngine.countdown?.phase).toBe("go");
+    start.mockRestore();
+  });
+
+  it("keeps the Go! overlay at one beat", () => {
     expect(countdownBeatMs(80, 1)).toBe(750);
     expect(countdownBeatMs(120, 1)).toBe(500);
     expect(countdownBeatMs(100, 0.75)).toBe(800);
@@ -132,11 +182,11 @@ describe("song countdown", () => {
     expect((syncEngine as unknown as { recentInputs: Map<number, number> }).recentInputs.size).toBe(
       0
     );
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(2000);
     expect(syncEngine.countdown?.phase).toBe("2");
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(2000);
     expect(syncEngine.countdown?.phase).toBe("1");
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(2000);
     expect(syncEngine.countdown?.phase).toBe("go");
     expect(syncEngine.countingDown).toBe(false);
     expect(audio.playCountdownClick).toHaveBeenCalledTimes(4);
@@ -148,13 +198,13 @@ describe("song countdown", () => {
     syncEngine.setLoopPoints(0, 5);
     syncEngine.setCountdownClick(false);
     await syncEngine.play();
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(6000);
     eng.onTick(5);
     expect(syncEngine.countdown?.phase).toBe("3");
     expect(syncEngine.state.currentSeconds).toBe(0);
     syncEngine.pause();
     expect(syncEngine.countdown).toBeNull();
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(7000);
     expect(syncEngine.state.status).toBe("paused");
     await syncEngine.play();
     expect(syncEngine.countdown?.phase).toBe("3");
@@ -163,7 +213,7 @@ describe("song countdown", () => {
 
   it("resumes without a countdown after a pause in the middle of the song", async () => {
     await syncEngine.play();
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(6000);
     eng.onTick(1);
     syncEngine.pause();
     await syncEngine.play();
