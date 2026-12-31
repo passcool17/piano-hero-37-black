@@ -989,23 +989,47 @@ body:has(.is-fullscreen) #piano-hero-lang {
 /* Chansons modal: this scroller has no top padding, unlike the home screen.
    Keep the whole band opaque, above the cards, and cover the side gaps. */
 [data-testid="start-song-picker"] [data-home-scroll] {
-  overflow-x: hidden;
+  --picker-side-padding: 12px;
+  container-type: inline-size;
+}
+[data-testid="start-song-picker"] [data-home-scroll][data-short-screen] {
+  --picker-side-padding: 8px;
 }
 [data-testid="start-song-picker"] [data-home-scroll] .home-bar {
   top: 0;
   z-index: 10;
   isolation: isolate;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--picker-side-padding));
+  max-width: none;
+  margin-left: calc(-1 * var(--picker-side-padding));
+  margin-right: calc(-1 * var(--picker-side-padding));
+  padding-left: calc(6px + var(--picker-side-padding) + max(0px, (100cqw - 980px) / 2));
+  padding-right: calc(6px + var(--picker-side-padding) + max(0px, (100cqw - 980px) / 2));
+  border-color: transparent;
+  border-radius: 0;
   background: var(--color-bg, var(--color-surface));
 }
 [data-testid="start-song-picker"] [data-home-scroll] .home-bar::before {
   content: "";
   position: absolute;
   z-index: -1;
+  inset: -1px;
+  background: var(--color-bg, var(--color-surface));
+}
+/* Preserve the original outline around the filters and stars. */
+[data-testid="start-song-picker"] [data-home-scroll] .home-bar::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
   top: -1px;
   bottom: -1px;
-  left: -100vw;
-  right: -100vw;
-  background: var(--color-bg, var(--color-surface));
+  left: 50%;
+  width: min(100cqw, 980px);
+  transform: translateX(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
 }
 .level-filter,
 .home-stats {

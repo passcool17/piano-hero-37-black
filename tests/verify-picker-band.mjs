@@ -117,8 +117,10 @@ try {
               zIndex: style.zIndex,
               overlapping,
               bandTop: Math.round(b.top - s.top),
+              horizontalOverflow: Math.max(scroller.scrollWidth - scroller.clientWidth, band.scrollWidth - band.clientWidth),
             };
           }, position);
+          check(tag + " no horizontal overflow", result.horizontalOverflow <= 1, result.horizontalOverflow + " px");
           if (shots) await page.screenshot({ path: shots + "/" + prefix + "-" + tag + ".png" });
           const scrolled = position === "middle"
             ? result.scrollTop > 0 && result.scrollTop < result.max
