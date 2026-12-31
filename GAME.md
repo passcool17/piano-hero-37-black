@@ -137,3 +137,9 @@ Smoke sprite alpha is 0.161 in every tier (previously 0.14). Smoke and spores re
 Additive sparkles and leading-edge flashes are drawn together after the crystal notes, and note letters are drawn together above them. This avoids switching blend modes for every note in dense songs such as #57. Notes clipped at the strike line keep their original masks. Short notes use at least 12 px letters when the width allows, and normally sized short notes under 12 px high use 15 px instead of 13 px.
 
 Draw-call check (maximum 100 per frame, #57 from 2:41 to 3:01): `node tests/verify-draw-calls.mjs <url> all`
+
+## Adaptive spores (2026-12-30)
+
+In both quality tiers, spore emission and the spore cap scale smoothly with density. The density is the greater of two smoothstep ramps: visible notes from 36 to 60, and initial note hits per second (averaged over the last 2 seconds) from 10 to 16. From the low threshold to the high threshold, the spawn multiplier goes from 1 to 0.5, the tablet spore cap from 520 to 260, and the high-quality spore cap from 2000 to 1000. Existing spores finish their normal lifetime when the cap decreases. Sparse songs #50–53 remain unchanged. Smoke settings are unchanged.
+
+Check: `node tests/verify-adaptive-spores.mjs <url> [1340x800|1920x1080]`

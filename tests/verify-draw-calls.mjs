@@ -23,6 +23,80 @@ if (size === "all") {
   }
   process.exit(failed ? 1 : 0);
 }
+if (process.env.MODE === "adaptive" && !process.env.CHILD_ADAPTIVE) {
+  const runs = [
+    { name: "#57 dense", song: "shakira-cant-remember-originale", from: 161 },
+    { name: "#50 Eternia", song: "eternia-piano-solo", from: 16 },
+    { name: "#51 Classic", song: "shakira-cant-remember", from: 16 },
+    { name: "#52 Classic easy", song: "shakira-cant-remember-facile", from: 16 },
+    { name: "#53 Classic intermediate", song: "shakira-cant-remember-intermediaire", from: 16 },
+  ];
+  let failed = false;
+  for (const r of runs) {
+    const duration = Number(process.env.DURATION || 8);
+    const child = spawnSync(
+      process.execPath,
+      [process.argv[1], url, size === "all" ? "1340x800" : size],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          CHILD_ADAPTIVE: "1",
+          TIER: "tablet",
+          SONG: r.song,
+          FROM: String(r.from),
+          DURATION: String(duration),
+          REPORT: "1",
+        },
+      }
+    );
+    process.stdout.write(child.stdout || "");
+    process.stderr.write(child.stderr || "");
+    try {
+      assert.equal(child.status, 0, r.name + " browser run failed");
+      const d = JSON.parse((child.stdout || "").trim().split(String.fromCharCode(10))[0]);
+      assert.ok(d.frames > 10 && d.to >= r.from + duration - 1);
+      assert.deepEqual(d.errors, []);
+      const tablet = d.tier === "tablet";
+      assert.ok(d.probe, "Controlled spore sequence missing");
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      if (r.song === "shakira-cant-remember-originale") {
+        // Before adaptive spores, this window held about 500 live spores on tablet.
+        assert.ok(
+          d.sporesAverage > 0 && d.sporesAverage <= (tablet ? 400 : 1400),
+          r.name + ": too many live spores: " + d.sporesAverage
+        );
+        assert.ok(
+          d.probe.live > 0 && d.probe.live <= (tablet ? 400 : 1400),
+          r.name + ": controlled spore count " + d.probe.live
+        );
+      } else {
+        // Reference totals and first bursts from the original renderer (2303555).
+        const reference = {
+          tablet: {
+            counts: [
+              21, 18, 19, 21, 19, 18, 18, 20, 20, 20, 21, 18, 20, 21, 22, 18, 22, 21, 18, 20, 8, 8,
+              8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+              8, 8, 8, 8, 8, 8, 8, 8, 8,
+            ],
+            live: 520,
+          },
+        }[tablet ? "tablet" : "high"];
+        assert.ok(d.sporesAverage > 0, r.name + ": no spores");
+        assert.deepEqual(
+          { counts: d.probe.counts, live: d.probe.live },
+          reference,
+          r.name + ": sparse emission changed (" + sum(d.probe.counts) + " spores)"
+        );
+      }
+      console.log("PASS adaptive spores " + r.name);
+    } catch (e) {
+      failed = true;
+      console.error("FAIL adaptive spores " + r.name + ": " + e.message);
+    }
+  }
+  process.exit(failed ? 1 : 0);
+}
 const [width, height] = size.split("x").map(Number);
 const song = process.env.SONG || "shakira-cant-remember-originale";
 const dense = song === "shakira-cant-remember-originale";
@@ -145,7 +219,12 @@ try {
           lastCount = d.count,
           lastNotes = d.byCanvas.get("notes") || 0;
         const draws = [],
-          noteDraws = [];
+          noteDraws = [],
+          frameTimes = [],
+          spores = [],
+          visibleNotes = [];
+        let lastTime = start;
+        const startSpores = window.__notes.sporeSpawned;
         let frames = 0,
           snap = false;
         const finish = (t) => {
@@ -166,6 +245,13 @@ try {
             draws: stat(draws),
             notesDraws: stat(noteDraws),
             over100: draws.filter((x) => x > 100).length,
+            frameMs: stat(frameTimes.map((x) => +x.toFixed(1))),
+            spores: stat(spores),
+            sporesAverage: +(
+              spores.reduce((a, b) => a + b, 0) / Math.max(1, spores.length)
+            ).toFixed(1),
+            sporesSpawned: n.sporeSpawned - startSpores,
+            visibleNotes: stat(visibleNotes),
             tier: n.qualityTier,
             particles: n.particles.length,
             active: n.active.size,
@@ -174,6 +260,22 @@ try {
         };
         const frame = () => {
           const t = window.__sync.state.currentSeconds;
+          const now = performance.now();
+          frameTimes.push(now - lastTime);
+          lastTime = now;
+          const renderer = window.__notes;
+          spores.push(renderer.particles.filter((p) => p.kind === "spore").length);
+          let visible = 0;
+          for (const b of renderer.active.values()) {
+            if (
+              b.note &&
+              b.container.visible &&
+              b.container.y + b.barHeight > 0 &&
+              b.container.y < renderer.opts.height
+            )
+              visible++;
+          }
+          visibleNotes.push(visible);
           const notes = d.byCanvas.get("notes") || 0;
           const count = d.count - lastCount;
           draws.push(count);
@@ -198,6 +300,51 @@ try {
     { from, to, shotTime: process.env.SNAPSHOT ? from + Number(process.env.SNAPSHOT) : 0 }
   );
 
+  if (process.env.CHILD_ADAPTIVE) {
+    result.probe = await page.evaluate(() => {
+      const n = window.__notes;
+      const density = n.crystalDebug?.().sporeDensity ?? null;
+      const saved = {
+        particles: n.particles,
+        spritePool: n.spritePool,
+        bursts: n.particleBurstTimes,
+        spores: n.sporeSpawned,
+      };
+      const random = Math.random;
+      const perf = performance.now;
+      let seed = 1234567;
+      let now = perf.call(performance);
+      const counts = [];
+      try {
+        n.particles = [];
+        n.spritePool = [];
+        n.particleBurstTimes = [];
+        Math.random = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        performance.now = () => now;
+        for (let i = 0; i < 60; i++) {
+          now += 50;
+          const before = n.sporeSpawned;
+          n.spawnSpores(n.opts.width / 2, n.opts.height - 6, 40, 0xffd452);
+          counts.push(n.sporeSpawned - before);
+        }
+        return {
+          counts,
+          live: n.particles.filter((p) => p.kind === "spore").length,
+          density,
+        };
+      } finally {
+        Math.random = random;
+        performance.now = perf;
+        n.particles = saved.particles;
+        n.spritePool = saved.spritePool;
+        n.particleBurstTimes = saved.bursts;
+        n.sporeSpawned = saved.spores;
+      }
+    });
+  }
   if (shot) await page.screenshot({ path: shot });
   result = { song, size, ...result, errors };
 } finally {

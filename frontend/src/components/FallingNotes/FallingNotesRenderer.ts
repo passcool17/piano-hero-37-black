@@ -489,6 +489,10 @@ class NoteBar {
     this.container.mask = this.clipMask;
   }
 
+  visibleHeight() {
+    return this.barHeight;
+  }
+
   /** Group additive flashes and labels while preserving their original vertical order. */
   syncSeparateParts(flashes: PIXI.Container, labels: PIXI.Container) {
     const clipped = !!this.container.mask;
@@ -715,6 +719,7 @@ export class FallingNotesRenderer {
   private clock = 0;
   private particleLastTime = 0;
   private particleBurstTimes: number[] = [];
+  private sporeHitTimes: number[] = [];
   private heldInput = new Set<number>();
   private onInputOn = (e: { midi: number }) => {
     this.heldInput.add(e.midi);
@@ -1178,6 +1183,11 @@ export class FallingNotesRenderer {
     let n = Math.min(wanted, Math.max(8, Math.floor(budget / expected - smokePerBurst)));
     const pressure = this.lingeringCount() / this.lingeringCap();
     if (pressure > 0.9) n = Math.min(n, Math.max(8, Math.floor(n / 2)));
+    const adaptive = this.sporeDensity();
+    if (adaptive.factor < 1) {
+      const alive = this.sporeCount();
+      n = Math.min(Math.max(1, Math.round(n * adaptive.factor)), Math.max(0, adaptive.cap - alive));
+    }
     const lit = mixColor(color, 0xffffff, 0.4);
     for (let i = 0; i < n; i++) {
       const seconds = 4.9 + Math.random() * 0.6;
@@ -1205,6 +1215,49 @@ export class FallingNotesRenderer {
     }
     this.sporeSpawned += n;
     this.trimParticles(this.lingeringCap());
+  }
+
+  /**
+   * Dense passages emit fewer spores. Sparse songs remain exactly unchanged.
+   * Smoke keeps its own settings and the original shared particle cap.
+   */
+  private sporeDensity() {
+    let notes = 0;
+    const height = this.opts.height;
+    for (const bar of this.active.values()) {
+      if (
+        bar.note &&
+        bar.container.visible &&
+        bar.container.y + bar.visibleHeight() > 0 &&
+        bar.container.y < height
+      )
+        notes++;
+    }
+    let hits = 0;
+    for (let i = 0; i < this.sporeHitTimes.length; i++) {
+      const age = this.clock - this.sporeHitTimes[i];
+      if (age >= 0 && age < 2) hits++;
+    }
+    const hitsPerSecond = hits / 2;
+    const ramp = (v: number, lo: number, hi: number) => {
+      const x = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+      return x * x * (3 - 2 * x);
+    };
+    const density = Math.max(ramp(notes, 36, 60), ramp(hitsPerSecond, 10, 16));
+    const factor = 1 - 0.5 * density;
+    const cap = Math.round(this.lingeringCap() * factor);
+    return { notes, hitsPerSecond, density, factor, cap };
+  }
+
+  private sporeCount() {
+    let count = 0;
+    for (const p of this.particles) if (p.kind === "spore") count++;
+    return count;
+  }
+
+  private recordSporeHit() {
+    this.sporeHitTimes = this.sporeHitTimes.filter((t) => this.clock >= t && this.clock - t < 2);
+    this.sporeHitTimes.push(this.clock);
   }
 
   private lingeringCap() {
@@ -1362,11 +1415,15 @@ export class FallingNotesRenderer {
     if (this.lingeringCount() >= this.lingeringCap() * 0.85) return;
     const smoke = Math.random() < 0.22;
     const extra = smoke || this.qualityTier === "tablet" ? 0 : 1 + Math.floor(Math.random() * 3);
-    const count = smoke
-      ? this.qualityTier === "tablet"
-        ? 0
-        : this.smokeCapacity(cx, 1)
-      : 1 + extra;
+    let count = smoke ? (this.qualityTier === "tablet" ? 0 : this.smokeCapacity(cx, 1)) : 1 + extra;
+    if (!smoke) {
+      const adaptive = this.sporeDensity();
+      if (adaptive.factor < 1) {
+        const scaled = count * adaptive.factor;
+        count = Math.floor(scaled) + (Math.random() < scaled - Math.floor(scaled) ? 1 : 0);
+        count = Math.min(count, Math.max(0, adaptive.cap - this.sporeCount()));
+      }
+    }
     for (let i = 0; i < count; i++) {
       const x = cx + (Math.random() - 0.5) * noteW * (smoke ? 2.8 : 1.4);
       const y = cy - Math.random() * (smoke ? 20 : 10);
@@ -1540,6 +1597,7 @@ export class FallingNotesRenderer {
       smokeSpawned: this.smokeSpawned,
       particles: this.particles.length,
       particleCap: this.lingeringCap(),
+      sporeDensity: this.sporeDensity(),
       qualityTier: this.qualityTier,
       sporeSpawned: this.sporeSpawned,
       sporeAlive: this.particles.filter((p) => p.kind === "spore").length,
@@ -1626,6 +1684,7 @@ export class FallingNotesRenderer {
                 bar.releasedEarly = true;
               }
               // No circular bloom: the hit becomes a smoke puff.
+              this.recordSporeHit();
               this.spawnSmoke(cx, hitY - 2, bw, bar.baseColor);
               this.spawnSpores(cx, hitY - 2, bw, bar.baseColor);
             } else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
@@ -1956,6 +2015,7 @@ export class FallingNotesRenderer {
       this.pool.push(bar);
     }
     this.active.clear();
+    this.sporeHitTimes = [];
     // Impact flashes only advance while ticking: one left over would hang there
     for (const f of this.flashes) if (f.active) f.reset();
     this.particles = [];
