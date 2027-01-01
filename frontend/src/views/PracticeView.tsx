@@ -32,6 +32,7 @@ import {
 import "../engine/HeroScore";
 import { SongCountdown } from "../components/Hero/SongCountdown";
 import { HandToggle, PracticeHandPanel } from "../components/Transport/HandToggle";
+import { setFocusHandDock } from "../components/Transport/handDock";
 import { PssRecommendPanel } from "../components/Hero/PssRecommendPanel";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
@@ -656,6 +657,9 @@ export function PracticeView() {
         <StatusBar />
       </div>
 
+      {focus && doc && appMode === "practice" && !startSongs && (
+        <div ref={setFocusHandDock} data-hand-dock="focus" className="hand-dock hand-dock-focus" />
+      )}
       {focus && <FocusControls onExit={() => setFocus(false)} />}
 
       {/* ── Settings panel (managed here, gear is in header) ───────────────── */}

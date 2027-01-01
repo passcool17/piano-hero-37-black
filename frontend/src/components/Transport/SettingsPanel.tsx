@@ -1032,6 +1032,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               </span>
             </Row>
             <Row
+              stacked
               label={settingsLang() === "fr" ? "Accordage PSS-A50" : "PSS-A50 tuning"}
               sublabel={
                 settingsLang() === "fr"
@@ -1039,7 +1040,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   : "Set the keyboard to the tuning of the open song."
               }
             >
-              <span data-testid="settings-pss-tuning" data-tuning={tuningOf(doc)} style={{ fontWeight: 700 }}>
+              <span data-testid="settings-pss-tuning" data-tuning={tuningOf(doc)} className="settings-pss-tuning">
                 {pssTuningText(tuningOf(doc), settingsLang())}
               </span>
             </Row>
@@ -2122,8 +2123,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                     <span
                       style={{
                         fontSize: 11,
+                        whiteSpace: "nowrap",
                         color: "var(--color-text-muted)",
-                        width: 28,
+                        width: 46,
                         flexShrink: 0,
                       }}
                     >

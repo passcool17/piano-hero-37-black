@@ -188,3 +188,15 @@ The « Plus de chansons » / "More songs" hint was removed from the song list.
 A large three-way choice « Main gauche / Deux mains / Main droite » (Left hand / Both hands / Right hand) is shown in the header of the song list, on the home screen, and in a panel above the keyboard before a song starts and while it is paused, and in the PSS-A50 recommended settings window before the countdown. It disappears during playback and the countdown. The choice is saved separately for Pascal and Camille (ph37b-hands, ph37b-hands:camille) and stays in sync with the existing hand controls and the saved setting.
 
 Check: node tests/verify-hands-hint.mjs <url> [--shots DIR] [--prefix NAME]
+
+## Compact hand choice in the bottom bar (2026-12-31)
+
+Before playing and while paused, the hand choice is a compact pill in the middle of the bottom control bar, to the left of Play/Demo. Each of the three labeled buttons is at least 44 px tall and changes the hands in one tap. In full-screen mode it appears below the keyboard. The larger choices in the song list and on the home screen are unchanged.
+
+Check: node tests/verify-hands-panel.mjs <url> [--shots DIR] [--prefix NAME]
+
+## PSS-A50 tuning setting layout (2026-12-31)
+
+The « Accordage PSS-A50 » / "PSS-A50 tuning" value is shown below its label and description. Settings switches keep their touch areas inside their rows, and the hand-volume labels have room for longer French words.
+
+Check: node tests/verify-settings-layout.mjs <url> [--shots DIR] [--prefix NAME]
